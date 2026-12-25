@@ -1,221 +1,78 @@
-# How to Upload Documents
+# Upload Documents
 
-This guide covers uploading historical documents to OntExtract for analysis.
+The upload page accepts PDF files of up to 16 MB. An administrator can change the size limit with the `MAX_CONTENT_LENGTH` environment variable, which is given in bytes.
 
-## Overview
+## Upload a Document
 
-Documents are the foundation of temporal evolution analysis. OntExtract supports various document formats and captures metadata essential for period-aware processing.
+1. Go to **Library** > **Add Source**, or select **Upload Document** in the sources list.
+2. Drop a PDF file on the page, or select **Browse Files**.
+3. Enter a title, a date, or authors if the extracted values should be replaced.
+4. Select **Upload and Extract Metadata**.
+5. Check the metadata in the form that opens.
+6. Select **Confirm and Save Document**.
 
-## Supported Formats
-
-- **PDF** - Scanned or digital PDFs (text extracted automatically)
-- **Plain Text** (.txt) - Raw text files
-- **Word Documents** (.docx) - Microsoft Word format
-- **HTML** (.html, .htm) - Web pages and HTML documents
-- **Markdown** (.md) - Markdown-formatted text
-
-## Document Versions
-
-OntExtract treats each upload as a separate document record. Multiple versions of the same work can be uploaded:
-
-- **Different formats** - PDF and Word versions of the same paper
-- **Different versions** - Preprint (v1) and final published version
-- **Updated copies** - A cleaner scan or OCR-corrected version
-
-### How Versions Are Handled
-
-- Documents with the same DOI or title are not automatically linked
-- Each upload creates an independent document record
-- Provenance tracking records which specific document version was processed
-
-### Best Practices
-
-| Scenario | Recommendation |
-|----------|----------------|
-| Better quality scan available | Upload new version, use it for new experiments |
-| Preprint vs published | Upload both if content differs significantly |
-| PDF and Word of same content | Upload whichever extracts text better |
-| Duplicate by accident | Delete the unwanted copy from the Sources list |
-
-To identify duplicates, sort by DOI or title in the Sources view.
-
-## Upload Methods
-
-### Single Document Upload
-
-1. Navigate to **Library → Sources** in the main menu
-2. Click **Upload Document**
-3. Select or drag-and-drop your file
-4. Review the extracted metadata (see below)
-5. Click **Upload and Extract Metadata**
-
-![Upload Document Interface](../assets/images/screenshots/upload-content.png)
+![Upload page](../assets/images/screenshots/upload-content.png)
 
 ## Automatic Metadata Extraction
 
-By default, OntExtract automatically extracts metadata from uploaded PDFs using a cascade of methods:
+OntExtract looks for an identifier or a title in the PDF and queries academic databases with it. The methods are tried in this order:
 
-### Extraction Priority
+1. **arXiv ID** from the filename or the text, looked up in Semantic Scholar
+2. **DOI** from the text, looked up in Semantic Scholar and then CrossRef
+3. **Title and authors** from the text, searched in CrossRef
+4. **PDF properties** embedded in the file
+5. **Filename**, used as the title
 
-1. **arXiv ID** - Checked first in filename, then PDF content. If found, queries Semantic Scholar.
-2. **DOI** - Extracted from PDF pages. If found, queries Semantic Scholar, then CrossRef.
-3. **Title + Authors** - Extracted from PDF text. Used to search CrossRef database.
-4. **PDF embedded metadata** - Falls back to PDF document properties.
-5. **Filename** - Used as last resort for title if nothing else matches.
+| Database | Coverage | Fields |
+|----------|----------|--------|
+| **Semantic Scholar** | arXiv papers and preprints | Title, authors, year, abstract |
+| **CrossRef** | Published articles and books | Title, authors, journal, volume, pages, DOI |
 
-### Database Lookups
+A badge next to each field shows the source of its value.
 
-OntExtract queries academic databases to enrich metadata:
+| Badge | Source |
+|-------|--------|
+| Green | CrossRef |
+| Blue | Semantic Scholar |
+| Yellow | PDF file |
+| Cyan | Value entered by the user |
 
-| Database | Best For | What It Provides |
-|----------|----------|------------------|
-| **Semantic Scholar** | arXiv papers, recent preprints | Title, authors, year, abstract, citation count |
-| **CrossRef** | Published journal articles, books | Title, authors, journal, volume, pages, DOI |
+Recent and very old publications are often missing from both databases.
 
-**Note**: Very recent papers (not yet indexed) or very old documents (pre-digital) may not be found in these databases.
+### Enter Metadata Manually
 
-### Source Indicators
-
-After extraction, the upload form shows badges indicating where each metadata field originated:
-
-- **Green** - CrossRef database match
-- **Blue** - Semantic Scholar database match
-- **Yellow** - Extracted from PDF analysis
-- **Cyan** - User-provided value
-
-### Disabling Automatic Extraction
-
-Uncheck **"Automatic metadata extraction"** to:
-
-- Skip database lookups entirely
-- Reveal all manual entry fields
-- Enter metadata directly without API calls
-
-This is useful for:
-
-- Personal or unpublished documents
-- Historical documents not in academic databases
-- Documents where automatic extraction produces incorrect results
+Clear **Automatic metadata extraction** to skip the database queries. The form then shows the complete list of fields. This option suits unpublished documents and historical texts that are not indexed.
 
 ## Metadata Fields
 
-### Required Fields
+| Group | Fields |
+|-------|--------|
+| **Basic** | Title, Date, Authors |
+| **Publication** | Editor, Edition, Journal, Container Title, Volume, Issue, Pages, Series, Publisher, Publication Place |
+| **Identifiers** | DOI, URL, ISBN, ISSN, Access Date |
+| **Additional** | Entry Term, Document Type, Abstract, Notes |
 
-| Field | Description |
-|-------|-------------|
-| **Title** | Document title (only required field) |
+The date can be a year, a year and month, or a full date, such as `1910`, `1910-03`, or `1910-03-15`. Temporal evolution experiments place documents by this date.
 
-### Core Fields (Always Shown)
+## Several Copies of One Work
 
-| Field | Description |
-|-------|-------------|
-| Title | Document title for identification |
-| Authors | Comma-separated author names |
-| Publication Date | Year, month-year, or full date |
+Each upload creates a separate document, and OntExtract does not link documents with the same DOI or title. A preprint and its published version are therefore two documents. Delete a duplicate from its document page.
 
-### Extended Fields (Manual Entry Mode)
+## Scanned Documents
 
-When automatic extraction is disabled, additional fields appear:
-
-**Publication Details**:
-
-| Field | Description |
-|-------|-------------|
-| Journal/Publication | Journal or publication name |
-| Volume | Volume number |
-| Issue | Issue number |
-| Pages | Page range (e.g., "123-145") |
-| Publisher | Publishing organization |
-| Container Title | For chapters in edited volumes |
-| Series | Book or journal series |
-| Edition | Edition number or description |
-| Editor | Editor name(s) |
-
-**Identifiers**:
-
-| Field | Description |
-|-------|-------------|
-| DOI | Digital Object Identifier |
-| URL | Web address |
-| ISBN | Book identifier |
-| ISSN | Serial identifier |
-
-**Additional Information**:
-
-| Field | Description |
-|-------|-------------|
-| Abstract | Document abstract or summary |
-| Document Type | Academic Paper, Book, Dictionary Entry, etc. |
-| Entry Term | For dictionary/reference entries (headword) |
-| Access Date | When online source was accessed |
-| Notes | Additional context or comments |
-
-### Publication Date Formats
-
-OntExtract accepts various date formats:
-
-- **Year only**: `1910`, `1856`
-- **Month and year**: `March 1910`, `1910-03`
-- **Full date**: `1910-03-15`, `March 15, 1910`
-
-The system extracts the year for temporal period assignment.
-
-### Planned Features
-
-The following features are under consideration for future releases:
-
-- **Multiple authors** with structured entry and Zotero-style lookup
-- **LLM-based metadata guessing** from document content
-
-## After Upload
-
-Once uploaded, documents appear in **Library > Sources** accessible from the main menu.
-
-### Processing Options
-
-After upload, documents can be processed with:
-
-- **LLM Text Cleanup** - Fix OCR errors, formatting issues (recommended for scanned documents)
-- **Segmentation** - Split into paragraphs or sentences
-- **Embeddings** - Generate vector representations for similarity search
-- **Entity Extraction** - Identify named entities and concepts
-
-## Tips for Historical Documents
-
-### OCR Quality
-
-Scanned historical documents often have OCR errors. Use the **LLM Text Cleanup** feature to:
-- Fix character recognition mistakes (rn → m, l → I)
-- Correct archaic spelling normalization
-- Remove scanning artifacts (headers, page numbers)
-
-### Temporal Periods
-
-Documents are automatically assigned to temporal periods based on publication date. For an experiment tracking 1910-2024:
-- A document from 1910 goes in the earliest period
-- A document from 2020 goes in the latest period
+A scanned PDF needs a text layer, because OntExtract does not perform character recognition. [LLM text cleanup](document-processing.md#llm-text-cleanup) can correct recognition errors in an existing text layer.
 
 ## Troubleshooting
 
-### Upload Fails
-
-- Check file size (max 50MB default)
-- Verify file format is supported
-- Ensure you're logged in
-
-### No Text Extracted
-
-- PDF may be image-only (scanned without OCR)
-- Try re-uploading with a different format
-
-### Wrong Publication Date
-
-- Edit the document metadata after upload
-- Go to **Library** > **Sources** > Select document > **Edit**
+| Problem | Action |
+|---------|--------|
+| The upload fails | Check the file size and format, and confirm that you are logged in |
+| The document has no text | Add a text layer with OCR software and upload the file again |
+| The publication date is wrong | Correct it with [Edit Metadata](manage-library.md#edit-metadata) |
 
 ## Related Guides
 
-- [Manage Your Library](manage-library.md)
-- [Process Documents](document-processing.md)
-- [Create Temporal Experiment](create-temporal-experiment.md)
+- [Manage the Library](manage-library.md)
 - [Create Anchor Terms](create-anchor-terms.md)
+- [Create Temporal Experiment](create-temporal-experiment.md)
+- [Process Documents](document-processing.md)
