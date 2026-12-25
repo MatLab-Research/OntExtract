@@ -6,6 +6,7 @@ from typing import Any, Dict, List
 from app import db
 from app.models import ExperimentDocument
 from app.models.experiment_processing import ExperimentDocumentProcessing, ProcessingArtifact, DocumentProcessingIndex
+from app.utils.nltk_data import ENTITY_PACKAGES, require_nltk_data
 
 logger = logging.getLogger(__name__)
 
@@ -156,18 +157,12 @@ class PipelineEntityMixin:
 
     def _extract_entities_nltk(self, content: str) -> List[Dict[str, Any]]:
         """Extract entities using NLTK"""
-        import nltk
         from nltk.tokenize import sent_tokenize, word_tokenize
         from nltk.tag import pos_tag
         from nltk.chunk import ne_chunk
         from nltk.tree import Tree
 
-        # Ensure NLTK data
-        for resource in ['punkt', 'averaged_perceptron_tagger', 'maxent_ne_chunker', 'words']:
-            try:
-                nltk.data.find(f'tokenizers/{resource}' if resource == 'punkt' else f'taggers/{resource}' if 'tagger' in resource else f'chunkers/{resource}' if 'chunker' in resource else f'corpora/{resource}')
-            except LookupError:
-                nltk.download(resource if resource != 'punkt' else 'punkt_tab', quiet=True)
+        require_nltk_data(ENTITY_PACKAGES)
 
         extracted_entities = []
         sentences = sent_tokenize(content)

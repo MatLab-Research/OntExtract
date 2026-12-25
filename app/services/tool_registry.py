@@ -45,7 +45,7 @@ TOOL_REGISTRY: Dict[str, ToolDefinition] = {
         status=ToolStatus.IMPLEMENTED,  # ✅ IMPLEMENTED
         category="segmentation",
         dependencies=["nltk"],
-        notes="Requires NLTK punkt tokenizer (auto-downloaded)"
+        notes="Requires the NLTK punkt_tab data package (downloaded when missing)"
     ),
     "extract_entities_spacy": ToolDefinition(
         name="extract_entities_spacy",
