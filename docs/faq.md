@@ -1,89 +1,78 @@
 # Frequently Asked Questions
 
-Common questions about OntExtract.
-
 ## General
 
 ### What is OntExtract?
 
-OntExtract is a document processing system with integrated provenance tracking. It operates in two modes: standalone mode uses established NLP libraries without external dependencies, while API-enhanced mode adds LLM orchestration for automated tool selection.
+OntExtract is a web application that processes documents and records the provenance of each result. It is designed for research on semantic change in historical texts.
 
-### Do I need an API key to use OntExtract?
+### Is an API key required?
 
-No. Core features work without an API key:
+No. These functions run without an API key:
 
 - Document upload and management
-- Segmentation (paragraph, sentence, semantic)
-- Entity extraction (spaCy)
-- Temporal expression extraction
-- Embedding generation (local sentence-transformers)
-- PROV-O provenance tracking
+- Paragraph and sentence segmentation
+- Entity, temporal, and definition extraction
+- Embeddings from local sentence-transformers models
+- Provenance tracking
 
-LLM-enhanced features require an Anthropic API key:
+An Anthropic API key is required for LLM text cleanup, LLM orchestration, and the synthesis of results across documents. An OpenAI API key is required for OpenAI embeddings. Merriam-Webster and the Oxford English Dictionary have their own keys.
 
-- LLM text cleanup (OCR correction)
-- Automated tool orchestration
-- Cross-document synthesis
+### Where is the API key entered?
 
-### What are the two operational modes?
+The key is set as the `ANTHROPIC_API_KEY` environment variable on the server. The **Settings** page shows whether a key was found and has a **Test Connection** button.
 
-**Standalone Mode**: All document processing uses local NLP libraries (spaCy, NLTK, sentence-transformers). No external API calls required.
+### What are the two operating modes?
 
-**API-Enhanced Mode**: Adds LLM orchestration through a 5-stage workflow: Analyze → Recommend → Review → Execute → Synthesize. The LLM recommends tools and synthesizes results, but human review is required before execution.
+In standalone mode, all processing uses local NLP libraries. In API-enhanced mode, a language model can also recommend tools for each document and summarize the results. See [LLM Orchestration](how-to/llm-orchestration.md) for the stages of this workflow.
 
 ## Document Processing
 
-### What processing operations are available?
+### Which processing operations are available?
 
-| Operation | Description | Mode |
-|-----------|-------------|------|
-| LLM Text Cleanup | Fix OCR errors and normalize text | API-enhanced |
-| Segmentation | Split into paragraphs/sentences | Standalone |
-| Embeddings | Generate vectors for similarity | Both |
-| Entity Extraction | Identify people, places, orgs | Standalone |
-| Temporal Extraction | Find dates and periods | Standalone |
-| Definition Extraction | Pattern matching with strict validation for definitions and acronyms | Standalone |
+| Operation | Result | Requires |
+|-----------|--------|----------|
+| Segmentation | Paragraphs or sentences | Nothing |
+| Embeddings | Vectors for documents and segments | OpenAI API key for the OpenAI method only |
+| Entity extraction | Named entities and noun phrases | Nothing |
+| Temporal extraction | Dates and periods | Nothing |
+| Definition extraction | Definitions and acronyms | Nothing |
+| LLM text cleanup | Corrected text | Anthropic API key |
 
-### Does processing modify my original documents?
+### Does processing modify the original document?
 
-No. OntExtract preserves original documents unchanged. All processing results are stored as separate ProcessingArtifacts linked to source documents through PROV-O relationships.
+No. Processing in an experiment creates a new version of the document, and the results are linked to that version. The original version keeps its text.
 
-### What is PROV-O provenance?
+### What is PROV-O?
 
-PROV-O is the W3C standard for representing provenance information. OntExtract embeds PROV-O concepts directly in the database, tracking:
-
-- Which tools processed each document (wasAssociatedWith)
-- How artifacts were generated (wasGeneratedBy)
-- What source documents were used (wasDerivedFrom)
-
-This enables complete reproducibility—you can trace any result back to its source.
+PROV-O is the W3C ontology for provenance information. OntExtract uses its concepts to record which tool processed a document, which inputs the tool used, and which outputs it generated. See [Provenance Tracking](how-to/provenance-tracking.md).
 
 ## Experiments
 
 ### What is a temporal evolution experiment?
 
-Temporal evolution experiments analyze how term meanings change over time. You define anchor terms (key concepts to track) and upload historical documents spanning your time range. The system processes documents and organizes results by temporal period.
+A temporal evolution experiment links one focus term to a set of dated documents. The documents are placed on a timeline, where named periods and semantic change events can be added.
 
-### How are documents assigned to periods?
+### How are documents assigned to years?
 
-Documents are assigned to temporal periods based on their publication date metadata. Ensure each document has a publication date when uploading.
+Documents are placed by their publication date. A document without a publication date does not appear on a timeline generated from document dates.
 
 ## Troubleshooting
 
-### Processing operations aren't running
+### Orchestration does not proceed
 
-- Verify Celery worker is running
-- Check Redis connection
-- Review application logs for errors
+1. Confirm that the Celery worker is running.
+2. Confirm that Redis accepts connections.
+3. Inspect the logs of the application and the worker.
 
-### No results after processing
+### Processing returns no results
 
-- Ensure document has text content (not image-only PDF)
-- Verify processing completed without errors
-- Check the Processing Artifacts tab on document detail page
+- Confirm that the document has text. A scanned PDF without a text layer has none.
+- Open the **Process Document** page and check that the operation is marked as applied.
+- Definition extraction returns few results for texts that use terms without defining them.
 
-### LLM features not working
+### LLM features are unavailable
 
-- Verify Anthropic API key is configured in settings
-- Check API key has sufficient quota
-- Review error messages in the interface
+- Confirm that `ANTHROPIC_API_KEY` is set and restart the application after a change.
+- Select **Test Connection** on the **Settings** page.
+- Check the quota of the API key.

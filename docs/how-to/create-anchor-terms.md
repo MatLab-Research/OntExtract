@@ -1,148 +1,80 @@
-# How to Create Anchor Terms
+# Create Anchor Terms
 
-This guide explains how to create and manage anchor terms for tracking semantic evolution.
+An anchor term is a word or phrase whose meaning is tracked across periods. It has a reference definition, a citation, and a list of related words. The word "agent", for example, has different meanings in commercial law, philosophy, and artificial intelligence.
 
-## What Are Anchor Terms?
+## Create a Term from a Dictionary
 
-Anchor terms are key concepts to be tracked across historical periods. They serve as current/modern reference points or "mile markers" for semantic change analysis.
+1. Go to **Library** > **Terms** and select **Add New Anchor Term**.
+2. Select a service on the **Connected Services** tab and enter the search term.
+3. Select an entry from the results. The button is **Use This Definition**, **Use This Entry**, or **Use This Synset**, depending on the service.
+4. Check the fields that were filled in.
+5. Enter a **Research Domain**.
+6. Select **Create Term**.
 
-**Examples:**
-- "agent" in AI/philosophy contexts
-- "machine" in industrial/computing contexts
-- "intelligence" across cognitive science literature
+![Connected Services tab](../assets/images/screenshots/term-add-connected-services-content.png)
 
-## Creating an Anchor Term
+| Service | Contents | Configuration |
+|---------|----------|---------------|
+| **Merriam-Webster Dictionary** | American English definitions | `MERRIAM_WEBSTER_DICTIONARY_API_KEY` |
+| **Merriam-Webster Thesaurus** | Synonyms and antonyms | `MERRIAM_WEBSTER_THESAURUS_API_KEY` |
+| **Oxford English Dictionary** | Historical definitions of English words | `OED_USE_API`, `OED_APP_ID`, `OED_ACCESS_KEY` |
+| **WordNet** | Synonym sets and their relations | None |
 
-OntExtract offers two ways to create anchor terms: using **Connected Services** (recommended) or **Manual Entry**.
+The administrator sets these environment variables on the server.
 
-### Method 1: Connected Services (Recommended)
+## Create a Term Manually
 
-Use authoritative lexicographic sources to establish well-documented anchor terms.
+1. Open the **Manual Entry** tab.
+2. Complete the form.
+3. Select **Create Term**.
 
-![Add Term - Connected Services](../assets/images/screenshots/term-add-connected-services-content.png)
-
-1. Navigate to **Library → Terms** and click **Add New Anchor Term**
-2. Select a service to search:
-
-| Service | Description |
-|---------|-------------|
-| **Merriam-Webster Dictionary** | Authoritative American English definitions |
-| **Merriam-Webster Thesaurus** | Synonyms and antonyms for context anchoring |
-| **Oxford English Dictionary** | Authoritative English language definitions |
-| **WordNet** | Lexical database with semantic relationships |
-
-3. Enter the search term when prompted
-4. Browse the results and click **Use This Definition**
-5. The form auto-populates with:
-   - Term text
-   - Meaning description
-   - Context anchors (related terms)
-   - Source citation
-6. Add a **Research Domain** if desired
-7. Click **Create Term**
-
-### Method 2: Manual Entry
-
-For terms not found in dictionaries or from custom sources:
-
-1. Click the **Manual Entry** tab
-2. Fill in the term details:
-
-| Field | Description | Example |
-|-------|-------------|---------|
-| **Term Text** | The word or phrase to track | "agent" |
-| **Source Type** | Type of reference source | Corpus, Dictionary, Standard |
-| **Meaning Description** | Current baseline meaning | "An entity that acts autonomously..." |
-| **Context Anchors** | Related terms (comma-separated) | "autonomous, actor, entity" |
-| **Corpus Source** | Lexicographic source name | "Merriam-Webster" |
-| **Source Citation** | Full citation for provenance | "Merriam-Webster Dictionary, 2024" |
-| **Research Domain** | Subject area | "Artificial Intelligence" |
-| **Notes** | Additional context | "Focus on autonomous agent concept" |
-
-3. Click **Create Term**
+| Field | Contents | Example |
+|-------|----------|---------|
+| **Term Text** | Word or phrase to track | agent |
+| **Source Type** | Kind of source, such as corpus, dictionary, or technical standard | Dictionary |
+| **Meaning Description** | Reference definition | A person who acts for another |
+| **Context Anchors** | Related words, separated by commas | principal, authority, representative |
+| **Corpus Source** | Name of the source | Merriam-Webster |
+| **Source Citation** | Citation of the source (required) | Merriam-Webster.com Dictionary, s.v. "agent" |
+| **Research Domain** | Field of study | Law |
+| **Additional Notes** | Other information | Commercial sense only |
 
 ### Context Anchors
 
-Context anchors are related terms that help define the semantic space around an anchor term. Options include:
+Context anchors are words that occur with the term in the described sense. A dictionary entry can supply them, and the **Thesaurus** button adds synonyms. They can also be typed into the field.
 
-- Letting services auto-populate them from definitions
-- Clicking the **Thesaurus** button to find synonyms
-- Entering them manually (comma-separated)
+The drift between two versions of a term is the share of context anchors that differ between the versions.
 
-## Term Versions
+## Choose Suitable Terms
 
-Anchor terms support temporal versioning to capture meaning changes over time. Versions are created through:
+- Use the base form of the word, such as "agent" for "agents"
+- Choose a term that occurs in most of the documents
+- Enter a phrase, such as "artificial intelligence", if its parts have a different meaning
 
-- **OED Timeline** - Select historical waypoints showing when new senses emerged
-- **Manual versioning** - Add versions with different temporal periods
+## View and Edit a Term
 
-!!! info "Planned Feature"
-    OED Timeline visualization for selecting historical waypoints is under consideration for a future release.
+Select a term in the list to see its definition, citation, versions, and statistics. **Provenance** links to the graph and the timeline of the term.
 
-## Best Practices
+![Term page](../assets/images/screenshots/term-detail-content.png)
 
-### Choosing Terms
+The creator of a term and administrators can change it with **Edit Term**. A change applies to all experiments that use the term.
 
-- **Specificity**: Choose terms specific enough to track meaningfully
-- **Frequency**: Select terms that appear across the document corpus
-- **Evolution potential**: Pick terms likely to show semantic change
+## Find Terms
 
-### Term Naming
+The list of terms can be searched by text and filtered by **Status** and **Research Domain**.
 
-- Use the canonical/base form (e.g., "agent" not "agents")
-- Be consistent with capitalization
-- Include phrases if tracking multi-word concepts ("artificial intelligence")
+## Delete a Term
 
-### Domain Classification
+Administrators can delete terms:
 
-Assign appropriate domains to help organize terms:
-- Philosophy
-- Computer Science
-- Artificial Intelligence
-- Cognitive Science
-- (Custom domains as needed)
+1. Go to **Library** > **Terms**.
+2. Select the trash icon of the term.
+3. Confirm the deletion.
 
-## Viewing Term Details
-
-Click any term to see:
-
-- **Basic Information** - Term text, meaning description, research domain
-- **Source Information** - Corpus source and citation
-- **Context Anchors** - Related terms for semantic anchoring
-- **Temporal Versions** - Historical meaning snapshots (if created)
-- **Associated Experiments** - Where the term is used
-
-![Term Detail Page](../assets/images/screenshots/term-detail-content.png)
-
-## Editing Terms
-
-1. Navigate to the term detail page
-2. Click **Edit Term**
-3. Modify fields as needed
-4. Click **Save Changes**
-
-> Note: Editing a term affects all experiments using it.
-
-## Deleting Terms
-
-To delete a term:
-
-1. Navigate to **Library → Terms**
-2. Find the term in the list
-3. Click the trash icon on the right side of the row
-4. Confirm the deletion in the modal
-
-> **Warning**: Deleting a term removes all temporal versions and associated data permanently.
-
-## Term Search
-
-Find existing terms using:
-
-- **Search box** - Search by term text
-- **Domain filter** - Filter by research domain
+!!! warning
+    The deletion also removes all versions of the term. It cannot be undone.
 
 ## Related Guides
 
-- [Upload Documents](upload-documents.md)
-- [Process Documents](document-processing.md)
 - [Create Temporal Experiment](create-temporal-experiment.md)
+- [Upload Documents](upload-documents.md)

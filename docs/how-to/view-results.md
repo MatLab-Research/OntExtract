@@ -1,162 +1,70 @@
-# How to View Results
+# View Results
 
-This guide covers exploring analysis results and provenance in OntExtract.
+The results pages of an experiment combine the extracted data of all its documents.
 
-## Overview
+## Open the Results
 
-After processing documents, OntExtract provides several ways to explore results:
+1. Go to **Experiments** and open the experiment.
+2. Select a result type in the **View Results** card.
 
-- Processing artifacts for individual documents
-- Experiment-level analysis and timelines
-- Provenance graphs showing processing history
-- Export options for further analysis
-
-## Viewing Processing Results
-
-Processing results are accessed through experiment result pages, which aggregate findings across all documents in an experiment.
-
-### Access Results
-
-1. Go to **Experiments** > Select an experiment
-2. Expand the **View Results** section
-3. Click a result type (Definitions, Entities, Embeddings, Segments, or Temporal)
-
-### Artifact Types
-
-| Type | Contents |
+| Page | Contents |
 |------|----------|
-| **Text Segments** | Paragraphs or sentences with character positions |
-| **Entities** | Named entities with types and confidence scores |
-| **Embeddings** | Vector representations (viewable as similarity scores) |
-| **Temporal Expressions** | Dates, periods, and durations found in text |
-| **Definitions** | Extracted concept definitions with pattern types |
+| **Definitions** | Terms, definitions, patterns, and confidence scores |
+| **Entities** | Named entities and noun phrases with their context |
+| **Embeddings** | Model, dimensions, and number of vectors for each document |
+| **Segments** | Paragraphs and sentences with their length |
+| **Temporal** | Dates and periods with their position and normalized value |
 
-### Definition Results
+Each page can be filtered by document. The **Process Document** page has links to the results of a single document.
 
-Definition artifacts include:
+## Definitions
 
-- **Term** - The word or phrase being defined
-- **Definition text** - The extracted definition content
-- **Pattern type** - How it was detected (explicit_definition, explicit_reference, meaning, copula, acronym, also_known_as, ie_explanation, appositive)
-- **Confidence** - Score from 0.65-0.90 depending on pattern reliability
-- **Source badge** - "Pattern" (default) or "ZeroShot" (if enabled via `ENABLE_ZERO_SHOT_DEFINITIONS=true`)
+![Definitions page](../assets/images/screenshots/results-definitions-content.png)
 
-Acronym definitions show strict validation: "IRA (Information Retrieval Agent)" passes because expansion letters match the acronym.
+The page shows the term, the definition, the publication year of the document, and the [pattern](document-processing.md#definition-extraction) that matched. **Min Confidence** hides definitions below a score. The score is a fixed value for each pattern, from 0.65 for "X is a Y" to 0.90 for "X is defined as Y".
 
-**Note**: Definition extraction works best on documents that explicitly define terminology, such as glossaries, textbook introductions, or standards documents. Research papers that use but do not define terms may return few or no results.
+## Entities
 
-### Artifact Details
+![Entities page](../assets/images/screenshots/results-entities-content.png)
 
-Each artifact shows:
+The buttons above the list filter the entities by label. Named entities have a confidence score of 0.85 and noun phrases a score of 0.65. These scores are fixed values and do not measure the accuracy of a single result.
 
-- Operation type and timestamp
-- Source document reference
-- Processing parameters used
-- Tool version (for reproducibility)
-- Structured results
+## Temporal Expressions
 
-## Experiment Results
+![Temporal expressions page](../assets/images/screenshots/results-temporal-content.png)
 
-### Result Type Views
+The page lists each expression with its type, its position in the text, and a normalized value if one is available.
 
-From the experiment page, use the **View Results** buttons to explore specific result types:
+## Results of an Orchestrated Run
 
-| Button | Shows |
-|--------|-------|
-| **Definitions** | Extracted term definitions across all documents |
-| **Entities** | Named entities (people, organizations, places) |
-| **Embeddings** | Semantic similarity search interface |
-| **Segments** | Text segments with positions |
-| **Temporal** | Dates, periods, and temporal markers |
+1. Open the **Document Pipeline** of the experiment.
+2. Select **View Results** in the banner of the completed run.
 
-Each view aggregates results from all documents in the experiment, enabling comparison of findings across the corpus.
+The page shows the operations for each document and the generated synthesis. See [LLM Orchestration](llm-orchestration.md).
 
-![Definition Results](../assets/images/screenshots/results-definitions-content.png)
+## Export
 
-![Entity Results](../assets/images/screenshots/results-entities-content.png)
+| Data | Format | Location |
+|------|--------|----------|
+| Temporal expressions | CSV, JSON | **Temporal** page of the experiment |
+| Segments, entities, and definitions | CSV | Results of a single document |
+| Provenance record of an orchestrated run | JSON | Results page of the run |
+| Provenance graph | PNG | **Provenance** > **Graph View** |
 
-![Temporal Results](../assets/images/screenshots/results-temporal-content.png)
+## Limitations
 
-### Timeline View
-
-For temporal evolution experiments:
-
-1. Go to **Experiments** > Select experiment
-2. View the timeline showing documents by period
-3. See term usage patterns across time
-
-### LLM Synthesis Results
-
-When using LLM Orchestration:
-
-1. Go to **Document Pipeline**
-2. Click **View Results** on the orchestration status banner (shown when orchestration completes)
-3. See cross-document patterns and term cards
-
-**Note**: The synthesis organizes findings but does not interpret them. Analytical conclusions remain with the researcher.
-
-## Provenance Tracking
-
-OntExtract records complete PROV-O provenance for all operations.
-
-### Viewing Provenance
-
-Each artifact links to its provenance chain showing:
-
-- **wasDerivedFrom** - Source document(s)
-- **wasGeneratedBy** - Processing activity
-- **wasAssociatedWith** - Tool and version used
-- **used** - Input entities consumed
-
-### Why Provenance Matters
-
-- **Reproducibility** - Recreate exact processing conditions
-- **Transparency** - Understand how results were generated
-- **Debugging** - Trace unexpected results to their source
-- **Scholarly citation** - Document analytical methodology
-
-## Export Options
-
-### Export Formats
-
-| Format | Use Case |
-|--------|----------|
-| **CSV** | Tabular data for spreadsheets |
-| **JSON** | Structured data for programming |
-
-### What Can Be Exported
-
-- Processing artifacts with metadata
-- Entity extraction results
-- Segment text with positions
-- Provenance records
-
-## Planned Features
-
-The following results features are under consideration for future releases:
-
-- Interactive timeline visualizations
-- Semantic drift graphs
-- Comparative period analysis
-- Formatted report export (PDF)
+- Normalized dates are complete dates. Parts that are missing in the text are filled with the date of processing, so the year is the only reliable part of a value for an expression such as "1995". Expressions without a year, such as "the 20th century", can receive an incorrect value.
+- The embeddings page describes the vectors and does not offer a similarity search.
 
 ## Troubleshooting
 
-### No results showing
-
-- Verify processing operations completed
-- Check the experiment's View Results section
-- Review experiment status
-
-### Missing artifacts
-
-- Ensure the operation was selected during processing
-- Check for errors in the processing log
-- Verify document had extractable content
+| Problem | Action |
+|---------|--------|
+| A results page is empty | Check the applied operations in the **Document Pipeline** |
+| A document is missing | Clear the document filter, and confirm that the operation ran for the document |
 
 ## Related Guides
 
 - [Process Documents](document-processing.md)
 - [LLM Orchestration](llm-orchestration.md)
-- [Create Temporal Experiment](create-temporal-experiment.md)
 - [Provenance Tracking](provenance-tracking.md)

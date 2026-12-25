@@ -1,186 +1,102 @@
-# How to Use Period-Aware Embeddings
+# Period-Aware Embeddings
 
-This guide covers OntExtract's period-aware embedding feature for historical and domain-specific text analysis.
+Historical texts differ from modern texts in vocabulary and spelling. The period-aware method selects an embedding model for each document from its domain, its publication year, or the words it contains.
 
-## Overview
+## Generate Embeddings
 
-Historical texts use different vocabulary, spelling, and linguistic patterns than contemporary texts. Using a modern embedding model on archaic text can result in poor semantic representations.
+1. Open the experiment and select **Document Pipeline**.
+2. Select the process icon of a document.
+3. Select **Period-Aware Embeddings**.
+4. Select **Run Selected Tools**.
 
-The period-aware embedding service addresses this by:
-
-- Selecting models trained on corpora from similar time periods
-- Using domain-specific models for specialized vocabularies
-- Detecting archaic language patterns when metadata is unavailable
-
-## When to Use Period-Aware Embeddings
-
-Use period-aware embeddings when:
-
-- Analyzing documents spanning multiple historical periods
-- Working with archaic or historical language
-- Processing domain-specific texts (scientific, legal, biomedical)
-- Comparing semantic similarity across time periods
+The method can also be recommended in an [orchestrated run](llm-orchestration.md).
 
 ## Model Selection
 
-The service selects embedding models based on this priority:
+The first rule that applies determines the model:
 
-1. **Domain** (if specified) - Takes precedence for specialized vocabularies
-2. **Year** (if specified) - Selects period-appropriate model
-3. **Text Analysis** (fallback) - Detects archaic/technical language patterns
-4. **Default** - Falls back to modern model
+1. **Domain**: a model for the domain, if a domain is given
+2. **Year**: a model for the publication year
+3. **Text**: a model chosen by archaic or technical words in the text
+4. **Default**: the general model
 
-### Period-Based Models
+### Models by Year
 
-| Period | Era | Handles Archaic |
-|--------|-----|-----------------|
-| Pre-1850 | Pre-industrial | Yes |
-| 1850-1950 | Industrial | Yes |
-| 1950-2000 | Modern | No |
-| 2000+ | Contemporary | No |
+| Publication year | Model | Dimensions |
+|------------------|-------|------------|
+| Before 1850 | `all-mpnet-base-v2` | 768 |
+| 1850 to 1949 | `all-mpnet-base-v2` | 768 |
+| 1950 to 1999 | `all-MiniLM-L6-v2` | 384 |
+| 2000 and later | `all-mpnet-base-v2` | 768 |
 
-### Domain-Specific Models
+### Models by Domain
 
-| Domain | Use Case |
-|--------|----------|
-| **Scientific** | Scientific papers, technical documentation |
-| **Legal** | Legal documents, contracts, case law |
-| **Biomedical** | Medical literature, clinical texts |
+| Domain | Model |
+|--------|-------|
+| **Scientific** | `allenai/scibert_scivocab_uncased` |
+| **Legal** | `nlpaueb/legal-bert-base-uncased` |
+| **Biomedical** | `dmis-lab/biobert-base-cased-v1.1` |
 
-## Using Period-Aware Embeddings
+OntExtract uses `all-MiniLM-L6-v2` if the selected model is not installed.
 
-### From the Document Pipeline
+### Selection by Text
 
-1. Go to **Experiments** > Select the experiment > **Document Pipeline**
-2. Select documents to process using the checkboxes
-3. Under the **Embeddings** section, check **Period-Aware Embeddings**
-4. Click **Run Selected Tools**
+A document without a domain and a year is checked for two groups of words:
 
-The service will:
+| Group | Words |
+|-------|-------|
+| **Archaic** | thou, thee, thy, thine, hath, doth, whence, wherefore, wherein, whereby, heretofore, hereunto, notwithstanding |
+| **Technical** | hypothesis, methodology, parameter, coefficient, algorithm, paradigm, empirical, statistical, quantitative, qualitative |
 
-- Check the document's publication date metadata
-- Analyze text for archaic language patterns (if no date available)
-- Select and apply the appropriate model
+One archaic word selects the model for 1850 to 1949. Three or more technical words select the scientific model.
 
-### Via LLM Orchestration
+The archaic words belong to two classes that are characteristic of Early Modern English. The first class consists of the second-person singular pronouns and the verb forms *hath* and *doth* (Burnley, 2000; Wales, 1996). The second class consists of pronominal adverbs, which also occur in legal English. Archer et al. (2015) describe the normalization of such forms in Early Modern English corpora, and Piotrowski (2012) gives an overview of language processing for historical texts.
 
-When using LLM orchestration, the system may automatically recommend period-aware embeddings for:
+## Install the Models
 
-- Historical documents (based on publication date)
-- Documents with detected archaic language
-- Domain-specific technical papers
-
-Recommendations can be approved or modified during the Review stage.
-
-## Setup Requirements
-
-Period-aware models must be downloaded before use. Run the download script:
+The Docker image includes the two general models. In a manual installation, download them once:
 
 ```bash
-# Download core models (~500MB)
-python scripts/download_embedding_models.py --core
-
-# Download all models (~2GB)
-python scripts/download_embedding_models.py --all
-
-# Check download status
-python scripts/download_embedding_models.py --check
+python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2'); SentenceTransformer('all-mpnet-base-v2')"
 ```
 
-## Archaic Language Detection
+The domain models are optional. Pass the name of a model from the table above to `SentenceTransformer` to download it.
 
-When no publication date is available, the service uses a heuristic approach to detect archaic language, based on lexical markers established in historical linguistics research.
+## Read the Results
 
-### Linguistic Basis
+The **Embeddings** results page shows these values for each document:
 
-The detection approach uses two categories of markers that are well-documented in the literature on Early Modern English (c. 1500-1700):
+| Value | Meaning |
+|-------|---------|
+| **Model** | Model that generated the vectors |
+| **Dimensions** | Length of each vector |
+| **Chunks** | Number of vectors |
+| **Period** | Period or domain that selected the model |
+| **Selection confidence** | Fixed value for the rule that applied, from 0.5 for the default to 0.9 for a domain |
 
-**1. Archaic Second-Person Pronouns and Verb Forms**
+## Drift Classes
 
-- **thou, thee, thy, thine** — The singular second-person pronoun system that fell out of standard use by the 17th century. The shift from "thou" to "you" is one of the most studied changes in English historical linguistics (see Burnley, 2000; Wales, 1996).
-- **hath, doth** — Third-person singular verb forms with the archaic *-eth* ending, replaced by modern *-s* forms ("has," "does") during the Early Modern period.
+Drift between two embeddings is the cosine distance between them.
 
-**2. Pronominal Adverbs**
+| Class | Distance |
+|-------|----------|
+| **Stable** | Up to 0.2 |
+| **Minor change** | Above 0.2 and up to 0.4 |
+| **Moderate drift** | Above 0.4 and up to 0.7 |
+| **Major shift** | Above 0.7 |
 
-- **whence, wherefore, wherein, whereby, heretofore, hereunto** — These are pronominal adverbs formed from wh-/h-/th- stems combined with prepositions. They form systematic patterns (hither/thither/whither for direction-to; hence/thence/whence for direction-from) and are characteristic of both archaic and legal English.
+## Limitations
 
-These markers are used in corpus normalization research for Early Modern English texts (see Archer et al., 2015, "Guidelines for normalising Early Modern English corpora") and are recognized as reliable indicators of historical text in computational historical linguistics.
+- The general models are trained on modern text. No model in the table is trained on texts from a historical period.
+- Vectors with different dimensions cannot be compared. Documents from 1950 to 1999 have vectors of a different length than documents from other periods. Use **Local Embeddings** to compare documents across these periods.
+- The check for archaic words also matches parts of longer words, such as "thou" in "without". Add a publication date so that the year determines the model.
 
-### Detection Method
-
-**Archaic indicators detected:**
-
-- Historical pronouns: thou, thee, thy, thine
-- Archaic verbs: hath, doth
-- Pronominal adverbs: whence, wherefore, wherein, whereby, heretofore, hereunto, notwithstanding
-
-**Technical indicators detected:**
-
-- Academic vocabulary: hypothesis, methodology, parameter
-- Scientific terms: coefficient, algorithm, paradigm, empirical
-
-If archaic language is detected, the historical model is automatically selected.
-
-### Limitations
-
-This is a heuristic approach based on lexical markers rather than a trained classifier. It works well for:
-
-- Texts containing Early Modern English features (pre-1700)
-- Legal documents with formal/archaic register
-- Religious texts (e.g., King James Bible style)
-
-For more sophisticated period detection, future versions may incorporate trained classifiers on dated corpora.
-
-### References
+## References
 
 - Archer, D., Kytö, M., Baron, A., & Rayson, P. (2015). Guidelines for normalising Early Modern English corpora: Decisions and justifications. *ICAME Journal*, 39, 5-24.
 - Burnley, D. (2000). *The History of the English Language: A Source Book* (2nd ed.). Longman.
+- Piotrowski, M. (2012). *Natural Language Processing for Historical Texts*. Morgan & Claypool.
 - Wales, K. (1996). *Personal Pronouns in Present-Day English*. Cambridge University Press.
-- Piotrowski, M. (2012). *Natural Language Processing for Historical Texts*. Morgan & Claypool (Synthesis Lectures on Human Language Technologies, vol. 17).
-
-## Understanding Results
-
-### Embedding Metadata
-
-When period-aware embeddings are generated, the processing artifact includes metadata showing:
-
-| Field | Description |
-|-------|-------------|
-| **Selected Model** | Which embedding model was used |
-| **Selection Reason** | Why this model was chosen |
-| **Selection Confidence** | Confidence score (0-1) |
-| **Era** | Detected time period category |
-| **Handles Archaic** | Whether the model handles historical language |
-
-### Semantic Drift Classification
-
-When comparing embeddings across periods, drift is classified as:
-
-| Classification | Drift Value | Meaning |
-|----------------|-------------|---------|
-| **Stable** | < 0.2 | Minimal semantic change |
-| **Minor Change** | 0.2 - 0.4 | Some evolution in meaning |
-| **Moderate Drift** | 0.4 - 0.7 | Notable semantic shift |
-| **Major Shift** | ≥ 0.7 | Substantial meaning change |
-
-## Tips for Best Results
-
-### Document Metadata
-
-- Ensure documents have accurate **publication dates** for best model selection
-- Add **domain** metadata (scientific, legal, biomedical) when applicable
-
-### Corpus Considerations
-
-- Use consistent embedding methods within a single experiment for valid comparisons
-- When comparing across periods, process all documents with period-aware embeddings
-- Include multiple documents per period for reliable drift calculations
-
-### Model Downloads
-
-- Download models before batch processing to avoid delays
-- Core models are sufficient for most historical text analysis
-- Domain-specific models (scientific, legal, biomedical) are included in the full download
 
 ## Related Guides
 

@@ -1,144 +1,79 @@
-# How to Use LLM Orchestration
+# LLM Orchestration
 
-This guide covers the AI-assisted workflow for analyzing experiments.
+In an orchestrated run, a language model recommends processing tools for each document of an experiment. OntExtract then runs the tools and requests a summary of the results across documents.
 
-## Overview
+## Before You Start
 
-LLM Orchestration is available in API-enhanced mode (requires Anthropic API key). The system analyzes the experiment and recommends processing strategies for each document.
+- The `ANTHROPIC_API_KEY` environment variable is set on the server
+- The Celery worker is running
+- The experiment has documents with extracted text
 
-## Prerequisites
+## Start a Run
 
-- Anthropic API key configured in Settings
-- An experiment with associated documents
-- Documents should have text content extracted
+1. Open the experiment and select **Document Pipeline**.
+2. Set **Processing Mode** to **LLM**.
+3. Leave **Review recommendations before processing** selected to check the recommendations before the tools run.
+4. Select **LLM Analyze**.
 
-## The 5-Stage Workflow
+![Document Pipeline in LLM mode](../assets/images/screenshots/experiment-orchestration-content.png)
 
-LLM Orchestration follows a structured workflow with human review at each decision point:
+## Stages
 
-### Stage 1: Analyze
-
-The LLM examines the experiment to understand:
-
-- Research goals and scope
-- Document characteristics (length, format, historical period)
-- Focus terms and their domains
-- Temporal range of the corpus
-
-### Stage 2: Recommend
-
-Based on the analysis, the system recommends:
-
-- Which tools to apply to each document
-- Processing order and dependencies
-- Confidence scores for each recommendation
-- Rationale explaining the choices
-
-**Example recommendations:**
-
-| Document | Recommended Tools | Confidence |
-|----------|-------------------|------------|
-| Historical paper (1910) | Entity extraction, Definition extraction | 0.92 |
-| Modern technical paper | Semantic segmentation, Entity extraction | 0.88 |
-| Legal dictionary entry | Definition extraction, Temporal extraction | 0.95 |
-
-### Stage 3: Review
-
-Recommendations are reviewed before execution:
-
-- Approve recommendations as-is
-- Modify tool selections for specific documents
-- Add processing notes
-- Reject and request re-analysis
-
-**All LLM recommendations require human approval before execution.**
-
-![Orchestration Review](../assets/images/screenshots/experiment-orchestration-content.png)
-
-### Stage 4: Execute
-
-After approval, the system processes documents:
-
-- Tools run using local NLP libraries (spaCy, NLTK, sentence-transformers)
-- Progress tracked in real-time
-- Results stored as ProcessingArtifacts with PROV-O provenance
-
-**Available Processing Tools:**
-
-- **Entity Extraction** (spaCy): Named entities (PERSON, ORG, GPE) + noun phrase concepts
-- **Temporal Extraction** (spaCy + regex): Dates, periods, historical markers, relative expressions
-- **Definition Extraction** (pattern matching):
-  - Pattern matching for 8 definition types (explicit, copula, acronym, appositive, etc.)
-  - Strict acronym validation requiring first-letter matching
-  - Quality filters to reject citations, reference lists, and nonsense patterns
-- **Text Segmentation**: Structure-aware document splitting
-- **Embedding Generation** (sentence-transformers): Period-aware semantic vectors
-- **LLM Text Cleanup** (Claude): Modernize OCR errors while preserving historical terminology
-
-### Stage 5: Synthesize
-
-The LLM analyzes results across all documents:
-
-- Identifies patterns and themes
-- Generates term cards with frequency data
-- Organizes findings by temporal period
-- **Does not interpret results** - preserves researcher authority
-
-## Accessing LLM Orchestration
-
-1. Go to **Experiments** and select an experiment
-2. Click **Document Pipeline**
-3. Select **LLM** mode (toggle at top of page)
-4. Click **LLM Analyze** to begin Stage 1
-
-## Workflow States
-
-| State | Description |
+| Stage | Description |
 |-------|-------------|
-| `not_started` | Orchestration not yet initiated |
-| `analyzing` | Stage 1 in progress |
-| `awaiting_approval` | Recommendations ready for review |
-| `executing` | Processing documents |
-| `synthesizing` | Generating cross-document insights |
-| `completed` | All stages finished |
-| `error` | Processing encountered an error |
+| **Analyze** | The model receives the experiment description, the focus term, and information about the documents |
+| **Recommend** | The model returns a list of tools for each document, its reasoning, and a confidence score |
+| **Review** | The recommendations are approved, changed, or rejected |
+| **Execute** | OntExtract runs the approved tools on each document |
+| **Synthesize** | The model summarizes the results across documents |
 
-## Manual Alternative
+If **Review recommendations before processing** is cleared, the recommendations are approved automatically and the tools start without a review.
 
-To process documents without LLM orchestration:
+## Review the Recommendations
 
-1. Go to **Document Pipeline** in the experiment
-2. Select documents manually
-3. Choose processing operations
-4. Click **Run Selected Tools**
+The review page shows the goal of the experiment, the reasoning for the strategy, the temporal markers, and the recommended tools for each document.
 
-Manual selections are recorded with the same PROV-O provenance structure.
+1. Read the recommendation for each document.
+2. Select **Edit** to add or remove tools.
+3. Remove temporal markers that do not belong in the timeline.
+4. Enter notes about the changes. The notes are stored with the run.
+5. Select **Approve & Execute**, or select **Reject** to stop the run.
 
-## When to Use LLM Orchestration
+[Process Documents](document-processing.md) describes the tools.
 
-- Large document collections (10+ documents)
-- Mixed document types requiring different tools
-- For AI-generated synthesis of patterns across documents
+## View the Results
 
-## When to Process Manually
+A banner in the Document Pipeline links to the results when the run is complete. The results page shows the processing status of each document and the synthesis. In a temporal evolution experiment, the synthesis includes a card for each term with its use in each period.
 
-- Small experiments (< 5 documents)
-- When specific tools are already determined
-- When API costs are a concern
+**Download JSON** exports the PROV-O record of the run.
+
+## Run States
+
+| State | Meaning |
+|-------|---------|
+| `analyzing` | The experiment is being analyzed |
+| `recommending` | The recommendations are being generated |
+| `reviewing` | The recommendations are ready for review |
+| `executing` | The tools are running |
+| `synthesizing` | The summary is being generated |
+| `completed` | The run is finished |
+| `failed` | An error stopped the run |
+| `cancelled` | The run was rejected or cancelled |
+
+## Limitations
+
+- Recommendations can differ between two runs with the same input.
+- The synthesis is generated text. Check its statements against the extracted data before citing them.
+- The recommendations are based on titles, metadata, and the experiment description. The model does not receive the text of the documents at this stage.
+- The synthesis request contains extracted results. Each run therefore sends parts of the documents to the Anthropic API and creates API costs.
 
 ## Troubleshooting
 
-### Orchestration stuck
-
-- Check that Celery worker is running
-- Verify API key is valid and has quota
-- Review application logs for errors
-
-### Recommendations seem wrong
-
-- Ensure documents have metadata (especially publication date)
-- Check that document text was extracted correctly
-- Try providing more specific experiment description
+| Problem | Action |
+|---------|--------|
+| **LLM** mode is unavailable | Check the API key status on the **Settings** page |
+| The run does not proceed | Confirm that the Celery worker and Redis are running, and inspect the log of the worker |
+| The recommendations do not suit the documents | Add publication dates and a more specific experiment description, then start a new run |
 
 ## Related Guides
 
