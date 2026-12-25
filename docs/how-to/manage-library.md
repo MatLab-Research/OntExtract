@@ -1,167 +1,75 @@
-# How to Manage the Library
+# Manage the Library
 
-This guide explains how to browse, search, and manage the document library in OntExtract.
+The library contains two kinds of sources:
 
-## Overview
+- **Documents** are the primary texts to analyze
+- **References** are dictionary entries and other texts that define a term
 
-The **Library** section (accessible via **Library → Sources** in the navigation) serves as the central hub for managing all uploaded content. It displays both:
+## Browse Sources
 
-- **Documents** - Primary source materials for analysis (PDFs, text files, pasted content)
-- **References** - Canonical reference materials like dictionary entries and academic papers
+Go to **Library** > **Sources**. The tabs **All**, **Documents**, and **References** filter the list, which shows 10 sources per page.
 
-## Browsing Sources
+![Sources list](../assets/images/screenshots/documents-list-content.png)
 
-### Access the Library
-
-1. Click **Library** in the main navigation
-2. Select **Sources** from the dropdown
-
-### Filter by Type
-
-Use the filter tabs at the top to show:
-
-| Tab | Contents |
-|-----|----------|
-| **All** | Both documents and references |
-| **Documents** | Primary source materials only |
-| **References** | Reference documents only |
-
-![Library List View](../assets/images/screenshots/documents-list-content.png)
-
-### Understanding the List View
-
-Each source card displays:
-
-- **Title** - Document name (clickable to view details)
-- **Type badge** - Document or Reference
-- **Version indicator** - Current version number
-- **Bibliographic metadata** - Authors, publication date, journal, DOI (if available)
-- **Content preview** - Abstract or first few lines of content
+Each card shows the title, the type, the latest version number, the available bibliographic metadata, and the beginning of the text.
 
 ## Document Versions
 
-OntExtract maintains version history for processed documents.
+Processing creates new versions of a document and leaves the original unchanged. Select the **versions** button on a card to list the versions with their creation times. **View Latest** opens the most recent one.
 
-### Viewing Version History
+| Type | Created by |
+|------|------------|
+| **Original** | Upload |
+| **Processed** | A processing operation outside an experiment |
+| **Experimental** | Processing within an experiment |
+| **Cleaned** | LLM text cleanup |
 
-1. If a document has multiple versions, click the **X versions** button on the card
-2. The version list expands showing:
-   - Version number
-   - Version type (Original, Processed)
-   - Creation timestamp
+## Document Details
 
-### Version Types
+Select the title of a document to open its page. The version menu below the title switches between versions.
 
-| Type | Description |
-|------|-------------|
-| **Original** | The initially uploaded document |
-| **Processed** | A derived version after processing (e.g., language extraction, segmentation) |
+| Section | Contents |
+|---------|----------|
+| **Document Metadata** | Bibliographic fields and the **Edit Metadata** button |
+| **Content** | Text of the selected version |
+| **Provenance** | Links to the graph and the timeline of the document |
+| **Statistics** | Number of words, characters, experiments, and processing results |
+| **Related Experiments** | Experiments that use this version or any version |
+| **Metadata Provenance** | Source of each metadata field |
 
-## Viewing Document Details
+## Edit Metadata
 
-Click any document title or the **View Latest** button to see:
+1. Open the document.
+2. Expand **Document Metadata** and select **Edit Metadata**.
+3. Change the fields.
+4. Save the changes.
 
-- Full content or file preview
-- Complete bibliographic metadata
-- Temporal metadata (for historical documents)
-- Experiments using this document
-- Processing history and artifacts
+Metadata belongs to the original version, and all versions of the document show the same values. The text of a document cannot be edited on this page. [LLM text cleanup](document-processing.md#llm-text-cleanup) creates a version with corrected text.
 
-### Document Detail Sections
+## Delete Documents
 
-| Section | Information |
-|---------|-------------|
-| **Overview** | Title, type, word count, creation date |
-| **Metadata** | Authors, publication date, DOI, and other bibliographic fields |
-| **Content** | Full text or file download |
-| **Experiments** | List of experiments that include this document |
-| **Processing** | Operations performed and their results |
+### One Document
 
-## Editing Documents
+1. Open the document.
+2. Select the three-dot menu, then **Delete**.
+3. Confirm the deletion.
 
-### Edit Metadata
+A document that is used in an experiment cannot be deleted. Remove it from the experiment first, or delete the experiment.
 
-1. Navigate to the document detail page
-2. Click **Edit** in the top-right
-3. Modify any metadata fields:
-   - Title
-   - Authors, Editor, Edition
-   - Publication date
-   - Journal, Publisher, Place
-   - DOI, ISBN, ISSN, URL
-   - Abstract, Notes
-4. Click **Save Changes**
+### All Versions of a Document
 
-### What Can Be Edited
+The three-dot menu shows **Delete All Versions** if a document has more than one version. This option removes the original and each version derived from it.
 
-- All bibliographic metadata fields
-- Document title
-- Notes and abstract
+### All Documents
 
-### What Cannot Be Edited
+Administrators can remove all documents:
 
-- Original file content (upload a new version instead)
-- Processing results (re-run processing)
-- Creation date and user ownership
+1. Go to **Library** > **Sources**.
+2. Select **Delete All Documents**.
+3. Type `DELETE ALL` and confirm.
 
-## Deleting Documents
-
-### Delete a Single Document
-
-1. Navigate to the document detail page
-2. Click the menu button (three dots) in the top-right
-3. Select **Delete**
-4. Confirm the deletion
-
-> **Note**: Documents that are part of experiments cannot be deleted directly. Remove them from experiments first, or delete the experiment.
-
-### Delete All Versions
-
-If a document has multiple versions (original + processed):
-
-1. Navigate to any version's detail page
-2. Click the menu button (three dots) in the top-right
-3. Select **Delete All Versions**
-4. Confirm to remove all versions of this document family
-
-This option only appears when a document has multiple versions.
-
-### Delete All Documents (Admin Only)
-
-Administrators can delete all documents at once:
-
-1. Go to **Library → Sources**
-2. Click **Delete All Documents**
-3. Type `DELETE ALL` to confirm
-4. Click **Delete Everything**
-
-> **Warning**: This removes all documents, files, processing results, and experiment relationships. This action cannot be undone.
-
-## Uploading New Documents
-
-From the Library view, click **Upload Document** to add new sources.
-
-See [Upload Documents](upload-documents.md) for detailed instructions.
-
-## Tips for Library Management
-
-### Organization
-
-- Use consistent naming conventions for document titles
-- Fill in bibliographic metadata for better searchability
-- Add notes to documents explaining their significance
-
-### Best Practices
-
-- Delete test documents after experimentation
-- Keep original versions for reference
-- Use the type filter to focus on documents or references as needed
-
-### Performance
-
-- The library paginates automatically (10 items per page)
-- Large libraries may take a moment to load
-- Use filters to narrow down search results
+!!! warning
+    This action removes all documents, files, processing results, and provenance records. It cannot be undone.
 
 ## Related Guides
 

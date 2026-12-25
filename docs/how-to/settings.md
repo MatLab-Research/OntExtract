@@ -1,94 +1,60 @@
 # Settings
 
-OntExtract provides configurable settings to customize application behavior. Access settings via **Settings** in the navigation menu (admin users only).
+Administrators open this page with **Settings** in the user menu. Each tab is saved separately with **Save Changes**.
 
-## Settings Categories
+## LLM Integration
 
-### LLM Integration
+![LLM Integration tab](../assets/images/screenshots/settings-llm-content.png)
 
-Controls LLM-assisted features like template enhancement.
+The page shows whether an API key was found and which model is in use. **Test Connection** sends a short request to the Anthropic API.
 
-![LLM Settings](../assets/images/screenshots/settings-llm-content.png)
+| Setting | Default | Description |
+|---------|---------|-------------|
+| **Enable LLM Template Enhancement** | On | Improves the text generated from prompt templates with a language model |
+| **Max Tokens** | 200 | Maximum length of the enhanced text, from 50 to 1000 |
 
-| Setting | Type | Default | Description |
-|---------|------|---------|-------------|
-| Enable LLM Enhancement | Boolean | On | Enable LLM template enhancement for experiment descriptions |
-| Max Tokens | Integer | 200 | Maximum response length for template enhancement (50-1000) |
+These values are set as environment variables on the server:
 
-!!! note "API Key Required"
-    LLM features require the `ANTHROPIC_API_KEY` environment variable to be set.
+| Variable | Description |
+|----------|-------------|
+| `ANTHROPIC_API_KEY` | API key for all LLM functions |
+| `CLAUDE_DEFAULT_MODEL` | Model to use in place of the default |
 
-### NLP Tools
+## NLP Tools
 
-Configure the transformer-based definition extraction tool.
+| Setting | Default | Description |
+|---------|---------|-------------|
+| **Confidence Threshold** | 0.70 | Threshold for definition extraction, from 0.5 to 0.95 |
 
-| Setting | Type | Default | Description |
-|---------|------|---------|-------------|
-| Confidence Threshold | Float | 0.70 | Minimum confidence for definition extraction (0.5-0.95). Higher = fewer but more accurate results |
+## Prompt Templates
 
-### Prompt Templates
+The table lists the Jinja2 templates for experiment descriptions with their category, their variables, and their support for LLM enhancement. The buttons in the last column open a template for viewing or editing.
 
-Manage Jinja2 templates for experiment descriptions. Templates can be viewed and edited, with optional LLM enhancement support.
+## Provenance
 
-| Column | Description |
-|--------|-------------|
-| **Template** | Template key identifier |
-| **Category** | Template category (e.g., experiment descriptions) |
-| **Variables** | Required template variables |
-| **LLM Enhancement** | Whether LLM can enhance template output |
-| **Actions** | View or edit the template |
+| Setting | Default | Description |
+|---------|---------|-------------|
+| **Purge provenance records on delete** | On | Removes provenance records with the deleted object. If the setting is off, the records are kept and marked as invalidated |
+| **Show deleted items in timeline by default** | Off | Includes invalidated records in the timeline |
 
-### Processing
+## Processing
 
-Configure how documents are processed during text cleanup operations.
+![Processing tab](../assets/images/screenshots/settings-processing-content.png)
 
-![Processing Settings](../assets/images/screenshots/settings-processing-content.png)
+| Setting | Default | Description |
+|---------|---------|-------------|
+| **Enable concurrent chunk processing** | On | Sends several parts of a document to the API at the same time |
+| **Maximum Concurrent Chunks** | 3 | Number of simultaneous requests, from 1 to 10 |
 
-| Setting | Type | Default | Description |
-|---------|------|---------|-------------|
-| Concurrent Chunk Processing | Boolean | On | Process document chunks in parallel for faster cleanup |
-| Max Concurrent Chunks | Integer | 3 | Maximum simultaneous API calls (1-10) |
+Text cleanup splits documents of more than 8,000 characters at paragraph boundaries, corrects each part, and joins the parts in their original order. A higher number of simultaneous requests shortens the cleanup of long documents and can exceed the rate limit of the API key.
 
-#### How Text Cleanup Works
+## Limitations
 
-When cleaning large documents (>8,000 characters), OntExtract:
-
-1. **Chunks** the document by paragraph boundaries
-2. **Processes** each chunk through Claude for OCR correction, spelling fixes, and formatting improvements
-3. **Reassembles** cleaned chunks in order
-
-**Parallel Mode** (default): Multiple chunks processed simultaneously. Faster overall but uses more concurrent API calls.
-
-**Sequential Mode**: Chunks processed one at a time. Predictable progress, lower concurrent API usage.
-
-!!! tip "Recommended Settings"
-    The default of 3 concurrent chunks balances speed with API rate limits. Increase to 5-10 for faster processing with higher rate limits.
-
-### Provenance
-
-Configure how provenance records are handled during deletions.
-
-| Setting | Type | Default | Description |
-|---------|------|---------|-------------|
-| Purge on Delete | Boolean | On | Permanently delete provenance records (vs. mark as invalidated) |
-| Show Deleted in Timeline | Boolean | Off | Display invalidated items in timeline views by default |
-
-When **Purge on Delete** is disabled:
-- Provenance records are marked as "invalidated" but preserved
-- Complete audit trail is maintained
-- Deleted items can be shown in timeline views
-
-## Saving Settings
-
-1. Navigate to the **Settings** page
-2. Select the appropriate tab (LLM Integration, NLP Tools, Prompt Templates, Provenance, or Processing)
-3. Modify settings as needed
-4. Click **Save Changes**
-
-Settings are stored per-user, allowing different users to have different preferences.
+- Saved values are stored for the user who saves them. Only **Enable LLM Template Enhancement** is read from this stored value. The other settings on this page keep their system defaults during processing and deletion.
+- The confidence threshold for definition extraction is recorded with the results and does not filter them. Use **Min Confidence** on the [definitions page](view-results.md#definitions) to hide results below a score.
 
 ## Related Guides
 
-- [LLM Orchestration](llm-orchestration.md) - Using LLM-powered document analysis
-- [Process Documents](document-processing.md) - Text cleanup and processing
-- [Provenance Tracking](provenance-tracking.md) - Understanding the audit trail
+- [LLM Orchestration](llm-orchestration.md)
+- [Process Documents](document-processing.md)
+- [Provenance Tracking](provenance-tracking.md)
