@@ -28,6 +28,7 @@ class ExperimentOrchestrationState(TypedDict):
     documents: List[Dict[str, Any]]  # [{id, title, content, metadata}, ...]
     user_preferences: Dict[str, Any]  # {review_choices: bool, ...}
     run_id: str  # UUID for this orchestration run (string representation)
+    user_id: Optional[int]  # User who started the run (for provenance)
 
     # Experiment metadata (set at initialization)
     experiment_type: Optional[str]  # entity_extraction, temporal_evolution, domain_comparison

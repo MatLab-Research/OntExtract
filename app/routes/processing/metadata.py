@@ -6,6 +6,8 @@ from flask_login import current_user
 from app import db
 from app.models.document import Document
 from app.models.processing_job import ProcessingJob
+from app.services.base_service import PermissionError
+from app.services.document_access_service import DocumentAccessService
 from app.utils.auth_decorators import api_require_login_for_write
 
 from . import processing_bp
@@ -17,6 +19,7 @@ def analyze_metadata(document_uuid):
     """Analyze and enhance document metadata"""
     try:
         document = Document.query.filter_by(uuid=document_uuid).first_or_404()
+        DocumentAccessService.require_edit(document, current_user)
         
         # Create processing job
         job = ProcessingJob(
@@ -55,5 +58,7 @@ def analyze_metadata(document_uuid):
             'message': f'Enhanced {len(metadata_fields)} metadata fields'
         })
         
+    except PermissionError:
+        return jsonify({'success': False, 'error': 'Permission denied'}), 403
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500

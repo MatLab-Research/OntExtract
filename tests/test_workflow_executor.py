@@ -16,6 +16,7 @@ from unittest.mock import Mock, patch, AsyncMock
 from datetime import datetime
 from uuid import uuid4
 
+from app.models.prov_o_models import ProvActivity, ProvEntity
 from app.services.workflow_executor import WorkflowExecutor, get_workflow_executor
 from app.models import Experiment, Document
 from app.models.experiment_orchestration_run import ExperimentOrchestrationRun
@@ -621,3 +622,123 @@ class TestWorkflowExecutorIntegration:
         assert run.processing_results is not None
         assert run.cross_document_insights is not None
         assert run.completed_at is not None
+
+
+class TestStageFailures:
+    """Test handling of errors that the graph nodes return in the state."""
+
+    @patch('app.services.workflow_executor.WorkflowExecutor._execute_graph')
+    def test_recommendation_error_marks_run_failed(
+        self, mock_execute_graph, workflow_executor, orchestration_run, db_session
+    ):
+        mock_execute_graph.return_value = {
+            'current_stage': 'failed',
+            'error_message': 'LLM request timed out',
+        }
+
+        with pytest.raises(RuntimeError, match='LLM request timed out'):
+            workflow_executor.execute_recommendation_phase(
+                run_id=orchestration_run.id, review_choices=True
+            )
+
+        db_session.refresh(orchestration_run)
+        assert orchestration_run.status == 'failed'
+        activity = db_session.get(ProvActivity, orchestration_run.id)
+        assert activity.activity_status == 'failed'
+
+    @patch('app.services.workflow_executor.WorkflowExecutor._execute_processing')
+    def test_synthesis_error_keeps_tool_results(
+        self,
+        mock_execute_processing,
+        workflow_executor,
+        completed_recommendation_run,
+        db_session,
+        test_user
+    ):
+        results = {'1': {'extract_temporal': {'count': 3}}}
+        mock_execute_processing.return_value = {
+            'current_stage': 'failed',
+            'error_message': 'Synthesis timed out',
+            'processing_results': results,
+            'execution_trace': [],
+        }
+
+        with pytest.raises(RuntimeError, match='Synthesis timed out'):
+            workflow_executor.execute_processing_phase(
+                run_id=completed_recommendation_run.id,
+                reviewer_id=test_user.id
+            )
+
+        db_session.refresh(completed_recommendation_run)
+        assert completed_recommendation_run.status == 'failed'
+        assert completed_recommendation_run.processing_results == results
+        assert completed_recommendation_run.experiment.status == 'error'
+
+    @patch('app.services.workflow_executor.WorkflowExecutor._execute_processing')
+    @patch('app.services.workflow_executor.WorkflowExecutor._execute_graph')
+    def test_completed_run_records_provenance(
+        self,
+        mock_execute_graph,
+        mock_execute_processing,
+        workflow_executor,
+        orchestration_run,
+        db_session,
+        test_user
+    ):
+        strategy = {'1': ['extract_temporal']}
+        mock_execute_graph.return_value = {
+            'recommended_strategy': strategy,
+            'strategy_reasoning': 'Test reasoning',
+            'confidence': 0.85,
+        }
+        mock_execute_processing.return_value = {
+            'processing_results': {},
+            'execution_trace': [],
+        }
+
+        workflow_executor.execute_recommendation_phase(
+            run_id=orchestration_run.id, review_choices=False
+        )
+        workflow_executor.execute_processing_phase(
+            run_id=orchestration_run.id, reviewer_id=test_user.id
+        )
+
+        activity = db_session.get(ProvActivity, orchestration_run.id)
+        assert activity.activity_status == 'completed'
+        entity = ProvEntity.query.filter_by(
+            wasgeneratedby=activity.activity_id
+        ).one()
+        assert entity.entity_value['strategy']['documents'] == strategy
+        assert entity.entity_value['confidence'] == 0.85
+
+
+def test_tool_provenance_and_errors_are_recorded(orchestration_run):
+    """Test the user passed to the tools and the trace of a failed tool."""
+    import asyncio
+    from app.orchestration.experiment_nodes import execute_strategy_node
+
+    class FailingTool:
+        async def execute(self, *args, **kwargs):
+            return {'status': 'error', 'metadata': {'error': 'Model missing'}}
+
+    state = {
+        'experiment_id': orchestration_run.experiment_id,
+        'run_id': str(orchestration_run.id),
+        'user_id': orchestration_run.user_id,
+        'documents': [{'id': '1', 'content': 'text'}],
+        'recommended_strategy': {'1': ['extract_temporal']},
+        'modified_strategy': None,
+    }
+    with patch(
+        'app.orchestration.experiment_nodes.get_tool_registry',
+        return_value={'extract_temporal': FailingTool()},
+    ) as registry:
+        result = asyncio.run(execute_strategy_node(state))
+
+    registry.assert_called_once_with(
+        user_id=orchestration_run.user_id,
+        experiment_id=orchestration_run.experiment_id,
+    )
+    entry = result['execution_trace'][-1]
+    assert entry['status'] == 'failed'
+    assert entry['error'] == 'Model missing'

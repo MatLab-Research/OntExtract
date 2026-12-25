@@ -16,9 +16,11 @@ from app import db
 from app.models import Experiment, Document
 from app.models.term import Term, TermVersion
 from app.models.experiment_orchestration_run import ExperimentOrchestrationRun
+from app.models.prov_o_models import ProvActivity
 from app.orchestration.experiment_graph import get_experiment_graph
 from app.orchestration.experiment_state import ExperimentOrchestrationState, create_initial_experiment_state
 from app.services.extraction_tools import get_tool_registry
+from app.services.provenance_service import ProvenanceService
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +71,7 @@ class WorkflowExecutor:
             run.status = 'analyzing'
             run.current_stage = 'analyzing'
             db.session.commit()
+            self._record_provenance(self._track_start, run)
 
             # Build initial state
             logger.info(f"Building state for orchestration run {run_id}")
@@ -77,6 +80,8 @@ class WorkflowExecutor:
             # Execute graph (Stages 1-2 only)
             logger.info(f"Executing recommendation phase for run {run_id}")
             result = asyncio.run(self._execute_graph(state))
+            if result.get('error_message'):
+                raise RuntimeError(result['error_message'])
 
             # Update database with results
             run.status = 'reviewing' if review_choices else 'executing'
@@ -120,6 +125,7 @@ class WorkflowExecutor:
                     logger.info(f"Experiment {run.experiment_id} marked as error")
 
                 db.session.commit()
+                self._record_provenance(self._track_failure, run)
 
             raise RuntimeError(f"Recommendation phase failed: {str(e)}") from e
 
@@ -175,11 +181,15 @@ class WorkflowExecutor:
             logger.info(f"Executing processing phase for run {run_id}")
             result = asyncio.run(self._execute_processing(state))
 
+            # Keep tool results even when synthesis fails
+            run.processing_results = result.get('processing_results')
+            run.execution_trace = result.get('execution_trace')
+            if result.get('error_message'):
+                raise RuntimeError(result['error_message'])
+
             # Update database with results
             run.status = 'completed'
             run.current_stage = 'completed'
-            run.processing_results = result.get('processing_results')
-            run.execution_trace = result.get('execution_trace')
             run.cross_document_insights = result.get('cross_document_insights')
             run.term_evolution_analysis = result.get('term_evolution_analysis')
             run.comparative_summary = result.get('comparative_summary')
@@ -198,6 +208,8 @@ class WorkflowExecutor:
                 logger.info(f"Experiment {run.experiment_id} marked as completed")
 
             db.session.commit()
+
+            self._record_provenance(self._track_completion, run)
 
             logger.info(f"Processing phase completed for run {run_id}")
 
@@ -225,8 +237,47 @@ class WorkflowExecutor:
                     logger.info(f"Experiment {run.experiment_id} marked as error")
 
                 db.session.commit()
+                self._record_provenance(self._track_failure, run)
 
             raise RuntimeError(f"Processing phase failed: {str(e)}") from e
+
+    @staticmethod
+    def _record_provenance(track, run):
+        """Record provenance without interrupting the workflow on failure."""
+        try:
+            track(run)
+        except Exception as exc:
+            db.session.rollback()
+            logger.error(f"Failed to record orchestration provenance: {exc}", exc_info=True)
+
+    @staticmethod
+    def _track_start(run):
+        ProvenanceService.track_orchestration_start(
+            str(run.id),
+            run.experiment,
+            run.user,
+        )
+
+    @staticmethod
+    def _track_completion(run):
+        # Runs reviewed from an earlier release have no start activity
+        if not db.session.get(ProvActivity, run.id):
+            WorkflowExecutor._track_start(run)
+        ProvenanceService.track_orchestration_complete(
+            str(run.id),
+            {
+                'documents': run.modified_strategy or run.recommended_strategy,
+                'confidence': run.confidence,
+                'reasoning': run.strategy_reasoning,
+            },
+        )
+
+    @staticmethod
+    def _track_failure(run):
+        ProvenanceService.track_orchestration_failure(
+            str(run.id),
+            run.error_message,
+        )
 
     def _build_graph_state(
         self,
@@ -380,6 +431,7 @@ class WorkflowExecutor:
         state = self._build_graph_state(run.experiment_id, run.id, False)
 
         # Overlay existing recommendation results
+        state['user_id'] = run.user_id
         state['current_stage'] = 'executing'
         state['experiment_goal'] = run.experiment_goal
         state['term_context'] = run.term_context

@@ -6,6 +6,8 @@ from flask_login import current_user
 from app import db
 from app.models.document import Document
 from app.models.processing_job import ProcessingJob
+from app.services.base_service import NotFoundError, PermissionError
+from app.services.document_access_service import DocumentAccessService
 from app.services.inheritance_versioning_service import InheritanceVersioningService
 from app.utils.auth_decorators import api_require_login_for_write
 
@@ -22,6 +24,11 @@ def extract_entities(document_uuid):
         data = request.get_json() or {}
         entity_types = data.get('entity_types', ['PERSON', 'ORG', 'GPE', 'DATE'])
         experiment_id = data.get('experiment_id')  # Optional experiment association
+        DocumentAccessService.require_edit(
+            original_document,
+            current_user,
+            experiment_id,
+        )
 
         # EXPERIMENT VERSIONING: Use experiment version if provided
         if experiment_id:
@@ -77,5 +84,9 @@ def extract_entities(document_uuid):
             'message': f'Extracted {entity_count} entities from document'
         })
         
+    except PermissionError:
+        return jsonify({'success': False, 'error': 'Permission denied'}), 403
+    except NotFoundError as exc:
+        return jsonify({'success': False, 'error': str(exc)}), 404
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500

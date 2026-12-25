@@ -222,7 +222,14 @@ class ExperimentService(BaseService):
                 experiment_id=experiment_id,
                 version_type='experimental'
             ).all()
-            versions_to_delete.extend(experimental_versions)
+            for version in experimental_versions:
+                # A duplicated experiment can still use this version
+                shared = ExperimentDocument.query.filter(
+                    ExperimentDocument.document_id == version.id,
+                    ExperimentDocument.experiment_id != experiment_id
+                ).count()
+                if not shared:
+                    versions_to_delete.append(version)
 
             # 2. Non-original versions that were associated with this experiment
             # These include 'processed' and 'experimental' versions that may not have experiment_id set

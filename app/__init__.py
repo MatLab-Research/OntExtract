@@ -123,10 +123,9 @@ def create_app(config_name=None):
         """Render markdown text to HTML."""
         if not text:
             return ''
-        import markdown as md
         from markupsafe import Markup
-        html = md.markdown(text, extensions=['nl2br', 'tables'])
-        return Markup(html)
+        from app.utils.safe_markdown import render_safe_markdown
+        return Markup(render_safe_markdown(text) or '')
 
     @app.template_filter('activity_color')
     def activity_color_filter(activity_type):

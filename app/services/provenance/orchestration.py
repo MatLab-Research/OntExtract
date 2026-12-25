@@ -40,6 +40,17 @@ class ProvenanceOrchestrationTrackingMixin:
         return activity
 
     @classmethod
+    def track_orchestration_failure(cls, run_id: str, error: str) -> None:
+        """Mark an orchestration activity as failed."""
+        activity = db.session.get(ProvActivity, uuid.UUID(run_id))
+        if not activity:
+            return
+        activity.endedattime = datetime.utcnow()
+        activity.activity_status = 'failed'
+        activity.activity_metadata = {'error': error}
+        db.session.commit()
+
+    @classmethod
     def track_orchestration_complete(
         cls,
         run_id: str,

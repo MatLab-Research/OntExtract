@@ -284,7 +284,10 @@ async def execute_strategy_node(state: ExperimentOrchestrationState) -> Dict[str
     execution_trace = []
 
     # Get tool registry
-    tool_registry = get_tool_registry()
+    tool_registry = get_tool_registry(
+        user_id=state.get('user_id'),
+        experiment_id=experiment_id
+    )
 
     # Calculate total operations for progress tracking
     total_tools = sum(len(tools) for tools in strategy.values())
@@ -359,19 +362,28 @@ async def execute_strategy_node(state: ExperimentOrchestrationState) -> Dict[str
 
                     results[tool_name] = result
 
-                    logger.info(f"[Run {run_id}] Successfully executed {tool_name} on doc {doc_id}")
-
                     # Increment completed counter
                     completed_tools += 1
 
                     # Track execution
-                    execution_trace.append({
+                    trace_entry = {
                         "run_id": run_id,
                         "document_id": doc_id,
                         "tool": tool_name,
                         "timestamp": datetime.utcnow().isoformat(),
                         "status": "success"
-                    })
+                    }
+                    if result.get('status') == 'error':
+                        error = (
+                            result.get('error')
+                            or (result.get('metadata') or {}).get('error')
+                            or 'Tool returned an error'
+                        )
+                        trace_entry.update(status="failed", error=error)
+                        logger.warning(f"[Run {run_id}] {tool_name} failed on doc {doc_id}: {error}")
+                    else:
+                        logger.info(f"[Run {run_id}] Successfully executed {tool_name} on doc {doc_id}")
+                    execution_trace.append(trace_entry)
 
                 except asyncio.TimeoutError:
                     # Tool execution timed out
