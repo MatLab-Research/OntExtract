@@ -211,6 +211,48 @@ class SemanticEvolutionTracker:
             metadata=metadata
         )
     
+    def measure_drift(self, word: str, baseline_contexts: List[str],
+                      comparison_contexts: List[str], baseline_period: str,
+                      comparison_period: str) -> Optional[SemanticDrift]:
+        """
+        Measure drift as the share of context anchors that differ.
+        
+        The score is the Jaccard distance between the two sets of anchors. It is
+        0 when the sets are the same and 1 when they have no anchor in common.
+        
+        Args:
+            word: The word being compared
+            baseline_contexts: Context anchors of the earlier period
+            comparison_contexts: Context anchors of the later period
+            baseline_period: Name of the earlier period
+            comparison_period: Name of the later period
+            
+        Returns:
+            SemanticDrift object, or None if either set of anchors is empty
+        """
+        baseline = {anchor.strip().lower() for anchor in baseline_contexts if anchor.strip()}
+        comparison = {anchor.strip().lower() for anchor in comparison_contexts if anchor.strip()}
+        if not baseline or not comparison:
+            return None
+        
+        gained = sorted(comparison - baseline)
+        lost = sorted(baseline - comparison)
+        changes = []
+        if gained:
+            changes.append(f"Gained context anchors: {', '.join(gained)}")
+        if lost:
+            changes.append(f"Lost context anchors: {', '.join(lost)}")
+        
+        return SemanticDrift(
+            word=word,
+            baseline_period=baseline_period,
+            comparison_period=comparison_period,
+            drift_score=1 - len(baseline & comparison) / len(baseline | comparison),
+            meaning_changes=changes,
+            emergent_contexts=gained,
+            lost_contexts=lost
+        )
+    
     def _cluster_meanings(self, word: str, temporal_usages: List[Any]) -> List[MeaningCluster]:
         """Cluster word meanings within each time period."""
         clusters = []

@@ -483,13 +483,8 @@ def test_form_analysis_preserves_redirect_contract(
 
 
 def test_analysis_runs_with_shared_services(db_session, test_user):
-    from app.services.term_analysis_service import TermAnalysisService
-    from shared_services.embedding.embedding_service import EmbeddingService
-
     term, _ = _term(db_session, test_user, 'shared')
-    service = TermAnalysisService(
-        embedding_service=EmbeddingService(provider_priority=[])
-    )
+    service = _shared_service()
 
     result = _workflow(service).analyze(
         term.id,
@@ -518,3 +513,74 @@ def test_word_contexts_include_phrases_and_neighbors():
     assert context.left_context == ['the']
     assert context.right_context == ['acts', 'with']
     assert context.document_position == 3
+
+
+def _shared_service():
+    from app.services.term_analysis_service import TermAnalysisService
+    from shared_services.embedding.embedding_service import EmbeddingService
+
+    return TermAnalysisService(
+        embedding_service=EmbeddingService(provider_priority=[])
+    )
+
+
+@pytest.mark.parametrize(('baseline', 'comparison', 'score'), [
+    (['agency', 'law'], ['Law', 'agency '], 0.0),
+    (['agency', 'law'], ['agency', 'software'], 2 / 3),
+    (['agency'], ['software'], 1.0),
+])
+def test_drift_is_share_of_anchors_that_differ(baseline, comparison, score):
+    from shared_services.preprocessing.semantic_tracker import (
+        SemanticEvolutionTracker,
+    )
+
+    drift = SemanticEvolutionTracker().measure_drift(
+        'agent', baseline, comparison, '1900', '2000'
+    )
+
+    assert drift.drift_score == pytest.approx(score)
+
+
+def test_drift_detection_stores_anchor_measure(db_session, test_user):
+    from app.models.semantic_drift import SemanticDriftActivity
+
+    term, baseline = _term(db_session, test_user, 'drift')
+    comparison = _version(db_session, term, test_user, 'new', 2010)
+    comparison.context_anchor = ['existing', 'new']
+    db_session.commit()
+
+    result = _workflow(_shared_service()).detect_drift(
+        term.id, baseline.id, comparison.id, test_user.id
+    )
+
+    assert result['drift']['drift_score'] == 0.5
+    assert result['drift']['emergent_contexts'] == ['new']
+    activity = SemanticDriftActivity.query.one()
+    assert float(activity.drift_magnitude) == 0.5
+    assert activity.drift_metrics['measure'] == 'jaccard_distance'
+
+
+def test_drift_detection_requires_anchors(db_session, test_user):
+    from app.services.base_service import ValidationError
+
+    term, baseline = _term(db_session, test_user, 'no-anchors')
+    comparison = _version(db_session, term, test_user, 'new', 2010)
+    comparison.context_anchor = []
+    db_session.commit()
+
+    with pytest.raises(ValidationError, match='context anchors'):
+        _workflow(_shared_service()).detect_drift(
+            term.id, baseline.id, comparison.id, test_user.id
+        )
+
+
+def test_fuzziness_uses_drift_from_previous_version(db_session, test_user):
+    term, _ = _term(db_session, test_user, 'fuzziness')
+    current = _version(db_session, term, test_user, 'new', 2010)
+    current.context_anchor = ['existing', 'new']
+    db_session.commit()
+
+    score, confidence = _shared_service().calculate_fuzziness_score(term, current)
+
+    assert score == 0.5
+    assert confidence == 'high'

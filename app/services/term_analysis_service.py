@@ -342,6 +342,7 @@ class TermAnalysisService:
             was_associated_with=agent.id,
             drift_metrics={
                 "drift_score": drift_result.drift_score,
+                "measure": "jaccard_distance",
                 "meaning_changes": drift_result.meaning_changes,
                 "emergent_contexts": drift_result.emergent_contexts,
                 "lost_contexts": drift_result.lost_contexts

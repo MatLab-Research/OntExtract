@@ -91,6 +91,8 @@ class TermAnalysisWorkflowService:
             raise ValidationError(
                 'Baseline version must precede comparison version'
             )
+        if not baseline.context_anchor or not comparison.context_anchor:
+            raise ValidationError('Both versions need context anchors')
         try:
             drift = self.analysis_service.detect_semantic_drift(
                 term,
