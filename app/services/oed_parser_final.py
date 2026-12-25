@@ -14,6 +14,9 @@ import pypdf
 import langextract as lx
 from langextract import data
 import importlib.util
+
+from app.utils import claude
+
 PDFPLUMBER_AVAILABLE = importlib.util.find_spec("pdfplumber") is not None
 
 logger = logging.getLogger(__name__)
@@ -416,14 +419,7 @@ class OEDParser:
         """ + text[:20000]
         
         try:
-            message = client.messages.create(
-                model="claude-sonnet-4-5-20250929",
-                max_tokens=8000,
-                temperature=0.1,
-                messages=[{"role": "user", "content": prompt}]
-            )
-            
-            response = message.content[0].text.strip()
+            response, _ = claude.complete(client, prompt, answer_tokens=8000)
             
             # Extract JSON
             if '```' in response:

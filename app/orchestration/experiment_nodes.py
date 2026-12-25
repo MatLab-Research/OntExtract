@@ -29,6 +29,7 @@ from .prompts import get_analyze_prompt, get_recommend_strategy_prompt, get_synt
 from app import db
 from app.models.experiment_orchestration_run import ExperimentOrchestrationRun
 from app.models.experiment_document import ExperimentDocument
+from app.utils import claude
 
 logger = logging.getLogger(__name__)
 
@@ -46,10 +47,9 @@ def get_claude_client():
             raise ValueError("ANTHROPIC_API_KEY environment variable not set")
 
         _claude_client = ChatAnthropic(
-            model="claude-sonnet-4-20250514",
+            model=claude.default_model(),
             api_key=api_key,
-            temperature=0.2,
-            max_tokens=4096
+            max_tokens=4096 + claude.THINKING_TOKENS
         )
     return _claude_client
 

@@ -16,6 +16,8 @@ import logging
 from typing import Tuple, Dict, Any, List
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+from app.utils import claude
+
 logger = logging.getLogger(__name__)
 
 
@@ -101,22 +103,18 @@ TEXT TO CLEAN:
 Return ONLY the cleaned text with no explanations, commentary, or additional formatting."""
 
         try:
-            message = self.client.messages.create(
-                model="claude-sonnet-4-5-20250929",
-                max_tokens=len(text) * 2,  # Allow for some expansion
-                temperature=0.0,  # Deterministic for consistency
-                messages=[{
-                    "role": "user",
-                    "content": prompt
-                }]
+            model = claude.default_model()
+            cleaned_text, usage = claude.complete(
+                self.client,
+                prompt,
+                answer_tokens=len(text) * 2,  # Allow for some expansion
+                model=model
             )
 
-            cleaned_text = message.content[0].text.strip()
-
             metadata = {
-                'model': 'claude-sonnet-4-5-20250929',
-                'input_tokens': message.usage.input_tokens,
-                'output_tokens': message.usage.output_tokens,
+                'model': model,
+                'input_tokens': usage.input_tokens,
+                'output_tokens': usage.output_tokens,
                 'original_length': len(text),
                 'cleaned_length': len(cleaned_text),
                 'chunks_processed': 1
@@ -230,7 +228,7 @@ Return ONLY the cleaned text with no explanations, commentary, or additional for
         original_length = sum(len(c) for c in chunks) + (len(chunks) - 1) * 2  # Account for \n\n separators
 
         metadata = {
-            'model': 'claude-sonnet-4-5-20250929',
+            'model': claude.default_model(),
             'input_tokens': total_input_tokens,
             'output_tokens': total_output_tokens,
             'original_length': original_length,
@@ -307,7 +305,7 @@ Return ONLY the cleaned text with no explanations, commentary, or additional for
         original_length = sum(len(c) for c in chunks) + (len(chunks) - 1) * 2  # Account for \n\n separators
 
         metadata = {
-            'model': 'claude-sonnet-4-5-20250929',
+            'model': claude.default_model(),
             'input_tokens': total_input_tokens,
             'output_tokens': total_output_tokens,
             'original_length': original_length,

@@ -23,6 +23,9 @@ import json
 
 logger = logging.getLogger(__name__)
 
+# Claude counts thinking toward max_tokens, so its requests add this to the tokens for the answer.
+THINKING_TOKENS = 8000
+
 class BaseLLMProvider(ABC):
     """Abstract base class for LLM providers."""
     
@@ -113,7 +116,7 @@ class ClaudeLLMProvider(BaseLLMProvider):
                  model: str = None,
                  api_base: str = None):
         self.api_key = api_key or os.environ.get("ANTHROPIC_API_KEY")
-        self.model = model or os.environ.get("CLAUDE_DEFAULT_MODEL", "claude-sonnet-4-20250514")
+        self.model = model or os.environ.get("CLAUDE_DEFAULT_MODEL") or "claude-sonnet-5-6"
         self.api_base = api_base or os.environ.get("ANTHROPIC_API_BASE", "https://api.anthropic.com/v1")
     
     def generate_text(self, 
@@ -121,7 +124,7 @@ class ClaudeLLMProvider(BaseLLMProvider):
                      max_tokens: int = 1000,
                      temperature: float = 0.7,
                      **kwargs) -> str:
-        """Generate text using Claude API."""
+        """Generate text using Claude API. The API does not accept a temperature."""
         if not self.is_available():
             raise RuntimeError("Claude API not available")
         
@@ -133,8 +136,7 @@ class ClaudeLLMProvider(BaseLLMProvider):
         
         data = {
             "model": self.model,
-            "max_tokens": max_tokens,
-            "temperature": temperature,
+            "max_tokens": max_tokens + THINKING_TOKENS,
             "messages": [
                 {"role": "user", "content": prompt}
             ],
@@ -151,7 +153,9 @@ class ClaudeLLMProvider(BaseLLMProvider):
             raise Exception(f"Claude API error: {response.status_code} {response.text}")
         
         result = response.json()
-        return result["content"][0]["text"]
+        if result["stop_reason"] != "end_turn":
+            raise RuntimeError(f"Incomplete Claude response (stop reason {result['stop_reason']})")
+        return "".join(block["text"] for block in result["content"] if block["type"] == "text")
     
     def is_available(self) -> bool:
         """Check if Claude API is available."""

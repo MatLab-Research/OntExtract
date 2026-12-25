@@ -9,6 +9,8 @@ from typing import Tuple, Optional
 from flask import current_app
 import logging
 
+from app.utils import claude
+
 logger = logging.getLogger(__name__)
 
 
@@ -74,7 +76,7 @@ class LLMConfigManager:
             ),
             LLMTaskType.SYNTHESIS: (
                 self._get_config('LLM_SYNTHESIS_PROVIDER', 'anthropic'),
-                self._get_config('LLM_SYNTHESIS_MODEL', 'claude-sonnet-4-5')
+                self._get_config('LLM_SYNTHESIS_MODEL', claude.default_model())
             ),
             LLMTaskType.ORCHESTRATION: (
                 self._get_config('LLM_ORCHESTRATION_PROVIDER', 'openai'),
@@ -86,7 +88,7 @@ class LLMConfigManager:
             ),
             LLMTaskType.LONG_CONTEXT: (
                 self._get_config('LLM_LONG_CONTEXT_PROVIDER', 'anthropic'),
-                self._get_config('LLM_LONG_CONTEXT_MODEL', 'claude-sonnet-4-5')
+                self._get_config('LLM_LONG_CONTEXT_MODEL', claude.default_model())
             ),
             LLMTaskType.CLASSIFICATION: (
                 self._get_config('LLM_CLASSIFICATION_PROVIDER', 'gemini'),

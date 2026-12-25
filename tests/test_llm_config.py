@@ -105,7 +105,7 @@ def test_llm_configuration():
     if os.environ.get("CLAUDE_DEFAULT_MODEL"):
         print(f"✓ Claude model configured: {os.environ.get('CLAUDE_DEFAULT_MODEL')}")
     else:
-        print("✗ Claude model not configured (will use default: claude-sonnet-4-20250514)")
+        print("✗ Claude model not configured (will use default: claude-sonnet-5-6)")
     
     if os.environ.get("LLM_PROVIDER_PRIORITY") or os.environ.get("DEFAULT_LLM_PROVIDER"):
         priority = os.environ.get("LLM_PROVIDER_PRIORITY") or os.environ.get("DEFAULT_LLM_PROVIDER")

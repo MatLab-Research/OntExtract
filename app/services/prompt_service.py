@@ -19,6 +19,7 @@ from app.models.prompt_template import PromptTemplate
 from app.models.app_settings import AppSetting
 from app.services.provenance_service import ProvenanceService
 from app.models.prov_o_models import ProvActivity, ProvEntity, ProvAgent
+from app.utils import claude
 
 logger = logging.getLogger(__name__)
 
@@ -131,7 +132,7 @@ class PromptService:
         # Enhance with LLM
         try:
             provider = provider or AppSetting.get_setting('default_llm_provider', user.id if user else None, default='anthropic')
-            model = model or AppSetting.get_setting('llm_model', user.id if user else None, default='claude-sonnet-4-5-20250929')
+            model = model or AppSetting.get_setting('llm_model', user.id if user else None, default=claude.default_model())
 
             enhanced_output, activity_id = PromptService._enhance_with_llm(
                 template=template,
@@ -260,15 +261,8 @@ class PromptService:
 
             max_tokens = AppSetting.get_setting('llm_max_tokens', default=200)
 
-            message = client.messages.create(
-                model=model,
-                max_tokens=max_tokens,
-                messages=[
-                    {"role": "user", "content": prompt}
-                ]
-            )
-
-            return message.content[0].text
+            text, _ = claude.complete(client, prompt, answer_tokens=max_tokens, model=model)
+            return text
 
         except Exception as e:
             logger.error(f"Anthropic API call failed: {e}")

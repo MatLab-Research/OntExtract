@@ -84,7 +84,9 @@ class ProvenanceService(
     @staticmethod
     def get_or_create_llm_agent(provider: str = 'anthropic', model_id: str = None) -> ProvAgent:
         """Get or create LLM agent."""
-        return ProvAgent.get_or_create_orchestrator_agent(model_provider=provider)
+        return ProvAgent.get_or_create_orchestrator_agent(
+            model_provider=provider, model_id=model_id
+        )
 
     @staticmethod
     def get_or_create_tool_agent(tool_name: str, tool_metadata: Dict[str, Any] = None) -> ProvAgent:

@@ -232,6 +232,7 @@ def test_reset_category_deletes_only_current_user_settings(
 
 def test_llm_connection_uses_selected_provider(admin_user):
     from app.services.settings_management_service import SettingsManagementService
+    from app.utils import claude
 
     class FakePromptService:
         calls = []
@@ -257,7 +258,7 @@ def test_llm_connection_uses_selected_provider(admin_user):
     assert anthropic['response'] == 'anthropic response'
     assert openai['response'] == 'openai response'
     assert FakePromptService.calls == [
-        ('anthropic', 'claude-sonnet-4-5-20250929', 'anthropic-key'),
+        ('anthropic', claude.default_model(), 'anthropic-key'),
         ('openai', 'gpt-4', 'openai-key'),
     ]
 

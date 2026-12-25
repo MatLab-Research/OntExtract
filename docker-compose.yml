@@ -57,7 +57,7 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - DEFAULT_LLM_PROVIDER=anthropic
-      - CLAUDE_DEFAULT_MODEL=claude-sonnet-4-20250514
+      - CLAUDE_DEFAULT_MODEL=${CLAUDE_DEFAULT_MODEL:-claude-sonnet-5-6}
       # Admin account creation (optional)
       - CREATE_DEFAULT_ADMIN=${CREATE_DEFAULT_ADMIN:-true}
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
@@ -94,7 +94,7 @@ services:
       - REDIS_URL=redis://redis:6379/0
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - DEFAULT_LLM_PROVIDER=anthropic
-      - CLAUDE_DEFAULT_MODEL=claude-sonnet-4-20250514
+      - CLAUDE_DEFAULT_MODEL=${CLAUDE_DEFAULT_MODEL:-claude-sonnet-5-6}
     depends_on:
       postgres:
         condition: service_healthy
