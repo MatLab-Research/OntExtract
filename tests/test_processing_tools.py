@@ -522,6 +522,27 @@ class TestExtractDefinitions:
         assert 'subset' in defn['definition'].lower()
         assert defn['pattern'] == 'explicit_definition'
 
+    def test_threshold_removes_low_confidence_patterns(self, processor, db_session):
+        """A low-confidence match does not hide a later explicit definition."""
+        from app.models.app_settings import AppSetting
+
+        text = (
+            "Agency is a relation between persons. "
+            "Agency is defined as the power to act for another. "
+            "Autonomy is a property of independent systems."
+        )
+        key = 'definition_extraction_confidence_threshold'
+
+        AppSetting.set_setting(key, 0.70, 'nlp', 'float')
+        strict = processor.extract_definitions(text).data
+        AppSetting.set_setting(key, 0.65, 'nlp', 'float')
+        lenient = processor.extract_definitions(text).data
+
+        assert [(item['term'], item['pattern']) for item in strict] == [
+            ('Agency', 'explicit_definition')
+        ]
+        assert 'Autonomy' in {item['term'] for item in lenient}
+
     def test_extracts_refers_to_pattern(self, processor):
         """Extracts 'X refers to Y' patterns."""
         text = "Ontology refers to the study of being and existence."
@@ -540,8 +561,13 @@ class TestExtractDefinitions:
         defns = [d for d in result.data if d['pattern'] == 'meaning']
         assert len(defns) >= 1
 
-    def test_extracts_copula_definition(self, processor):
+    def test_extracts_copula_definition(self, processor, db_session):
         """Extracts 'X is a Y' patterns."""
+        from app.models.app_settings import AppSetting
+
+        AppSetting.set_setting(
+            'definition_extraction_confidence_threshold', 0.65, 'nlp', 'float'
+        )
         text = "Python is a programming language used for data science."
         result = processor.extract_definitions(text)
 
