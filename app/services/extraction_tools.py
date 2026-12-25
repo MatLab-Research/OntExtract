@@ -195,6 +195,7 @@ class ToolExecutor:
             artifact_type = ARTIFACT_TYPE_MAP.get(self.tool_name, "unknown")
             artifacts_created = 0
             processing_id = None
+            result_count = len(result.data) if isinstance(result.data, list) else 1
 
             # Store results in database if we have a document_id
             if result.status == "success" and document_id is not None:
@@ -224,7 +225,6 @@ class ToolExecutor:
                         processing_record.set_configuration(operation_metadata)
 
                         # Set results summary
-                        result_count = len(result.data) if isinstance(result.data, list) else 1
                         processing_record.set_results_summary({
                             'count': result_count,
                             'artifact_type': artifact_type,
@@ -276,7 +276,8 @@ class ToolExecutor:
                                     'count': result_count,
                                     'artifact_type': artifact_type,
                                     'method': artifact_config['method_key'],
-                                    'artifacts_stored': artifacts_created
+                                    'artifacts_stored': artifacts_created,
+                                    'orchestration_run_id': orchestration_run_id
                                 }
                                 activity, entity = ProvenanceService.track_processing_operation(
                                     processing_type=artifact_config['type'],
@@ -303,7 +304,6 @@ class ToolExecutor:
                     db.session.rollback()
 
             # Return summary (data is in DB, not returned in full to avoid JSON blob storage)
-            result_count = len(result.data) if isinstance(result.data, list) else 1
             return {
                 "tool": self.tool_name,
                 "status": result.status,

@@ -60,8 +60,11 @@ def create_experiment_orchestration_graph():
     # Set entry point
     workflow.set_entry_point("analyze_experiment")
 
-    # Stage 1 → Stage 2
-    workflow.add_edge("analyze_experiment", "recommend_strategy")
+    # Stage 1 → Stage 2, unless the analysis failed
+    workflow.add_conditional_edges(
+        "analyze_experiment",
+        lambda state: END if state.get("error_message") else "recommend_strategy"
+    )
 
     # Stage 2 → END (stop for user review/approval)
     # Processing (Stages 4-5) will happen separately after approval
