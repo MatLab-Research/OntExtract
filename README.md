@@ -85,24 +85,17 @@ The Compose file is a development configuration. Change the administrator passwo
 
 ### Manual Installation
 
-Manual installation requires Python 3.12, PostgreSQL 14 or later with pgvector, and Redis 6 or later. Follow the [manual installation steps](DOCKER_SETUP.md#manual-installation-alternative) with one change. On a new database, run these commands in place of `flask db upgrade`:
-
-```bash
-python -c "from app import create_app, db; app = create_app(); app.app_context().push(); db.create_all()"
-flask db stamp head
-```
-
-The migrations update an existing database and cannot create the first schema. Use `flask db upgrade` for later updates.
+Manual installation requires Python 3.12, PostgreSQL 14 or later with pgvector, and Redis 6 or later. [DOCKER_SETUP.md](DOCKER_SETUP.md#manual-installation-alternative) lists the steps.
 
 ### Embedding Models
 
-OntExtract loads embedding models from the local cache and does not download them. Run this command once to download the two models used for period-aware embeddings:
+OntExtract loads embedding models from the local cache and does not download them. For a manual installation, run this command once to download the two models used for period-aware embeddings:
 
 ```bash
 python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2'); SentenceTransformer('all-mpnet-base-v2')"
 ```
 
-With Docker, run the command in the `web` container and in the `celery` container by placing `docker-compose exec web` or `docker-compose exec celery` before it. The models have to be downloaded again when a container is recreated.
+The Docker image includes both models.
 
 ## Tests
 

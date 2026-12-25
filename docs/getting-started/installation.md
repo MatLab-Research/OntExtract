@@ -57,10 +57,10 @@ Change the password after first login in production!
 
 ### Enable LLM Features (Optional)
 
-For AI-assisted orchestration, create `.env.local`:
+For AI-assisted orchestration, create `.env`:
 
 ```bash
-cp .env.docker .env.local
+cp .env.docker .env
 ```
 
 Add your API key:
@@ -111,7 +111,10 @@ docker-compose restart web
 **Database connection issues**:
 ```bash
 docker-compose exec postgres pg_isready -U postgres
-docker-compose exec web flask db upgrade
+
+# Restart the web service, which creates the schema on a new database
+# and runs the migrations on an existing one
+docker-compose restart web
 ```
 
 ## Option 3: Manual Installation
@@ -147,6 +150,9 @@ source venv/bin/activate
 # Install dependencies
 pip install -r requirements.txt
 python -m spacy download en_core_web_sm
+
+# Download the embedding models (~500MB)
+python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2'); SentenceTransformer('all-mpnet-base-v2')"
 ```
 
 ### Configuration
@@ -171,10 +177,15 @@ ANTHROPIC_API_KEY=sk-ant-your-key-here  # Optional
 ### Initialize Database
 
 ```bash
-flask db upgrade
+# Create the schema on a new database
+python -c "from app import create_app, db; app = create_app(); app.app_context().push(); db.create_all()"
+flask db stamp head
+
 flask seed-defaults   # Seed prompt templates and settings
 python init_admin.py  # Create admin user
 ```
+
+The migrations update an existing database and cannot create the first schema. Use `flask db upgrade` for later updates.
 
 ### Start Services
 
