@@ -480,3 +480,41 @@ def test_form_analysis_preserves_redirect_contract(
     response = _client_for(app, test_user).post(f'/terms/{term.id}/analyze')
     assert response.status_code == 302
     assert response.headers['Location'].endswith(f'/terms/{term.id}')
+
+
+def test_analysis_runs_with_shared_services(db_session, test_user):
+    from app.services.term_analysis_service import TermAnalysisService
+    from shared_services.embedding.embedding_service import EmbeddingService
+
+    term, _ = _term(db_session, test_user, 'shared')
+    service = TermAnalysisService(
+        embedding_service=EmbeddingService(provider_priority=[])
+    )
+
+    result = _workflow(service).analyze(
+        term.id,
+        ['The Analysis-Term-Shared changed. No match here.'],
+        test_user.id,
+    )
+
+    assert result['success'] is True
+    assert result['analysis']['temporal_contexts_count'] == 1
+
+
+def test_word_contexts_include_phrases_and_neighbors():
+    from shared_services.preprocessing.temporal_extractor import (
+        TemporalWordUsageExtractor,
+    )
+
+    contexts = TemporalWordUsageExtractor().extract_word_contexts(
+        text='First sentence. The moral agent acts with care.',
+        target_words=['Moral agent', 'absent'],
+        context_window=2,
+    )
+
+    assert contexts['absent'] == []
+    context, = contexts['Moral agent']
+    assert context.sentence == 'The moral agent acts with care.'
+    assert context.left_context == ['the']
+    assert context.right_context == ['acts', 'with']
+    assert context.document_position == 3

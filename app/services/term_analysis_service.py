@@ -13,7 +13,7 @@ from datetime import datetime
 import numpy as np
 
 from shared_services.embedding.embedding_service import EmbeddingService
-from shared_services.preprocessing.semantic_tracker import SemanticEvolutionTracker, SemanticDrift, MeaningCluster
+from shared_services.preprocessing.semantic_tracker import SemanticEvolutionTracker, SemanticDrift
 from shared_services.preprocessing.temporal_extractor import TemporalWordUsageExtractor, WordUsageContext
 from shared_services.preprocessing.historical_processor import HistoricalDocumentProcessor
 from shared_services.preprocessing.provenance_tracker import ProvenanceTracker
@@ -36,7 +36,6 @@ class TermAnalysisResult:
     meaning_clusters: List[Dict[str, Any]] = None
     temporal_contexts: List[Dict[str, Any]] = None
     embeddings: Optional[List[float]] = None
-    provenance: Optional[Dict[str, Any]] = None
 
 
 class TermAnalysisService:
@@ -154,23 +153,6 @@ class TermAnalysisService:
         result.fuzziness_score = fuzziness_score
         result.confidence_level = confidence
         
-        # 5. Track provenance if service available
-        if self.provenance_tracker:
-            try:
-                provenance = self.provenance_tracker.track_entity_creation(
-                    entity_id=str(term.id),
-                    entity_type="Term",
-                    created_by="TermAnalysisService",
-                    source_data={
-                        "term_text": term.term_text,
-                        "temporal_period": current_version.temporal_period,
-                        "analysis_method": "shared_services_integration"
-                    }
-                )
-                result.provenance = provenance
-            except Exception as e:
-                logger.error(f"Failed to track provenance: {e}")
-        
         logger.info(f"Completed comprehensive analysis for {term.term_text}")
         return result
     
@@ -210,55 +192,6 @@ class TermAnalysisService:
         except Exception as e:
             logger.error(f"Failed to detect semantic drift: {e}")
             return None
-    
-    def find_meaning_clusters(self, term: Term, corpus_texts: List[str], 
-                             temporal_periods: List[str]) -> List[MeaningCluster]:
-        """
-        Find meaning clusters across different temporal periods.
-        
-        Args:
-            term: The term to analyze
-            corpus_texts: Corpus texts for analysis
-            temporal_periods: List of temporal periods to analyze
-            
-        Returns:
-            List of MeaningCluster objects
-        """
-        if not self.semantic_tracker or not self.temporal_extractor:
-            logger.warning("Required services not available for cluster analysis")
-            return []
-        
-        clusters = []
-        
-        try:
-            for i, period in enumerate(temporal_periods):
-                # Extract contexts for this period
-                period_texts = corpus_texts[i:i+1] if i < len(corpus_texts) else []
-                
-                if period_texts:
-                    contexts = self.temporal_extractor.extract_word_contexts(
-                        text=period_texts[0],
-                        target_words=[term.term_text],
-                        context_window=15
-                    )
-                    
-                    word_contexts = contexts.get(term.term_text, [])
-                    if word_contexts:
-                        # Use semantic tracker to identify clusters
-                        cluster = self.semantic_tracker.identify_meaning_cluster(
-                            word=term.term_text,
-                            period=period,
-                            contexts=[ctx.sentence for ctx in word_contexts]
-                        )
-                        
-                        if cluster:
-                            clusters.append(cluster)
-            
-            return clusters
-            
-        except Exception as e:
-            logger.error(f"Failed to find meaning clusters: {e}")
-            return []
     
     def _discover_context_anchors(self, term: Term, version: TermVersion) -> List[str]:
         """
