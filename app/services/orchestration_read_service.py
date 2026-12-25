@@ -1,10 +1,6 @@
 """Authorized read models for orchestration results, status, and provenance."""
 
 import json
-from html import escape
-from html.parser import HTMLParser
-
-import markdown
 
 from app import db
 from app.models.document import Document
@@ -14,42 +10,7 @@ from app.models.experiment_orchestration_run import ExperimentOrchestrationRun
 from app.models.user import User
 from app.services.base_service import NotFoundError, PermissionError
 from app.services.orchestration_status_service import OrchestrationStatusService
-
-
-class _SafeMarkdownHTMLParser(HTMLParser):
-    """Keep formatting tags while discarding links, attributes, and active HTML."""
-
-    ALLOWED_TAGS = {
-        'p', 'br', 'strong', 'em', 'code', 'pre', 'blockquote',
-        'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-        'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr',
-    }
-    VOID_TAGS = {'br', 'hr'}
-
-    def __init__(self):
-        super().__init__(convert_charrefs=False)
-        self.output = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag in self.ALLOWED_TAGS:
-            self.output.append(f'<{tag}>')
-
-    def handle_startendtag(self, tag, attrs):
-        if tag in self.VOID_TAGS:
-            self.output.append(f'<{tag}>')
-
-    def handle_endtag(self, tag):
-        if tag in self.ALLOWED_TAGS and tag not in self.VOID_TAGS:
-            self.output.append(f'</{tag}>')
-
-    def handle_data(self, data):
-        self.output.append(escape(data))
-
-    def handle_entityref(self, name):
-        self.output.append(f'&{name};')
-
-    def handle_charref(self, name):
-        self.output.append(f'&#{name};')
+from app.utils.safe_markdown import render_safe_markdown
 
 
 class OrchestrationReadService:
@@ -78,8 +39,8 @@ class OrchestrationReadService:
                 for document in documents
             },
             'processing_results': processing_results,
-            'insights_html': cls._markdown(run.cross_document_insights),
-            'evolution_html': cls._markdown(run.term_evolution_analysis),
+            'insights_html': render_safe_markdown(run.cross_document_insights),
+            'evolution_html': render_safe_markdown(run.term_evolution_analysis),
             'temporal_periods': cls._temporal_periods(experiment),
         }
 
@@ -251,19 +212,6 @@ class OrchestrationReadService:
             'seconds': seconds,
             'formatted': f'{int(seconds // 60)}m {int(seconds % 60)}s',
         }
-
-    @staticmethod
-    def _markdown(value):
-        if not isinstance(value, str) or not value.strip():
-            return None
-        generated = markdown.markdown(
-            escape(value.strip()),
-            extensions=['fenced_code', 'tables', 'nl2br'],
-        )
-        sanitizer = _SafeMarkdownHTMLParser()
-        sanitizer.feed(generated)
-        sanitizer.close()
-        return ''.join(sanitizer.output)
 
     @classmethod
     def _temporal_periods(cls, experiment):
