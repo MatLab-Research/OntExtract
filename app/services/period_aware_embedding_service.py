@@ -14,6 +14,7 @@ os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
 import logging
+import re
 import numpy as np
 from typing import List, Dict, Any, Optional, Tuple, Union
 from datetime import datetime
@@ -342,7 +343,8 @@ class PeriodAwareEmbeddingService:
             'paradigm', 'empirical', 'statistical', 'quantitative', 'qualitative'
         ]
         
-        archaic_count = sum(1 for word in archaic_indicators if word in text_lower)
+        words = set(re.findall(r'[a-z]+', text_lower))
+        archaic_count = sum(1 for word in archaic_indicators if word in words)
         technical_count = sum(1 for word in technical_indicators if word in text_lower)
         
         return {
