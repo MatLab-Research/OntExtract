@@ -29,8 +29,7 @@ class RelationshipExtractionTools(ProcessorContext):
         try:
             import spacy
             import re
-            from datetime import datetime
-            from dateutil import parser as date_parser
+            from app.utils.date_parser import normalize_date_expression
 
             # Load spaCy model
             try:
@@ -53,20 +52,12 @@ class RelationshipExtractionTools(ProcessorContext):
             # Extract DATE entities from spaCy
             for ent in doc.ents:
                 if ent.label_ == 'DATE':
-                    # Try to normalize the date
-                    normalized = None
-                    try:
-                        parsed_date = date_parser.parse(ent.text, fuzzy=True)
-                        normalized = parsed_date.isoformat()
-                    except:
-                        normalized = ent.text
-
                     temporal_expressions.append({
                         'text': ent.text,
                         'type': 'DATE',
                         'start': ent.start_char,
                         'end': ent.end_char,
-                        'normalized': normalized,
+                        'normalized': normalize_date_expression(ent.text),
                         'confidence': 0.85
                     })
                     seen_positions.add((ent.start_char, ent.end_char))
