@@ -175,15 +175,7 @@ class ClaudeEmbeddingProvider(BaseEmbeddingProvider):
         except Exception as e:
             logger.warning(f"Claude embeddings API unavailable: {e}")
         
-        # Fall back to random embedding for now
-        logger.warning("Claude embeddings not available, using random fallback")
-        return self._get_random_embedding()
-    
-    def _get_random_embedding(self) -> List[float]:
-        """Generate random embedding as fallback."""
-        random_vector = np.random.randn(self._dimension)
-        normalized = random_vector / np.linalg.norm(random_vector)
-        return normalized.tolist()
+        raise RuntimeError("Claude embeddings not available")
     
     def is_available(self) -> bool:
         """Check if Claude API is available."""
@@ -217,6 +209,7 @@ class EmbeddingService:
         self.provider_priority = provider_priority or self._get_default_priority()
         self.providers = {}
         self.embedding_dimension = embedding_dimension
+        self.active_provider = None  # Provider of the latest embedding
         
         # Initialize providers
         self._setup_providers()
@@ -259,6 +252,9 @@ class EmbeddingService:
             
         Returns:
             List of floats representing the embedding vector
+
+        Raises:
+            RuntimeError: If every provider is unavailable or fails
         """
         if not text or not text.strip():
             return [0.0] * self.embedding_dimension
@@ -274,21 +270,14 @@ class EmbeddingService:
             
             try:
                 embedding = provider.get_embedding(text.strip())
+                self.active_provider = provider_name
                 logger.debug(f"Generated embedding using {provider_name} (dim: {len(embedding)})")
                 return embedding
             except Exception as e:
                 logger.warning(f"Provider {provider_name} failed: {e}")
                 continue
         
-        # All providers failed, return random fallback
-        logger.error("All embedding providers failed, using random fallback")
-        return self._get_random_embedding()
-    
-    def _get_random_embedding(self) -> List[float]:
-        """Generate a random normalized embedding for fallback."""
-        random_vector = np.random.randn(self.embedding_dimension)
-        normalized = random_vector / np.linalg.norm(random_vector)
-        return normalized.tolist()
+        raise RuntimeError("No embedding provider is available")
     
     def embed_documents(self, texts: List[str]) -> List[List[float]]:
         """
@@ -305,16 +294,10 @@ class EmbeddingService:
         logger.info(f"Generating embeddings for {len(texts)} texts...")
         
         for i, text in enumerate(texts):
-            try:
-                embedding = self.get_embedding(text)
-                embeddings.append(embedding)
-                
-                if (i + 1) % 10 == 0:
-                    logger.info(f"Processed {i + 1}/{len(texts)} embeddings")
-                    
-            except Exception as e:
-                logger.error(f"Error generating embedding for text {i}: {e}")
-                embeddings.append([0.0] * self.embedding_dimension)
+            embeddings.append(self.get_embedding(text))
+            
+            if (i + 1) % 10 == 0:
+                logger.info(f"Processed {i + 1}/{len(texts)} embeddings")
         
         return embeddings
     
@@ -347,6 +330,10 @@ class EmbeddingService:
             logger.error(f"Error calculating similarity: {e}")
             return 0.0
     
+    def is_available(self) -> bool:
+        """Check if at least one provider is available."""
+        return any(self.get_provider_status().values())
+    
     def get_provider_status(self) -> Dict[str, bool]:
         """
         Get status of all configured providers.
@@ -354,7 +341,7 @@ class EmbeddingService:
         Returns:
             Dictionary mapping provider names to availability status
         """
-        return {name: provider.is_available() 
+        return {name: bool(provider.is_available()) 
                 for name, provider in self.providers.items()}
     
     def get_model_name(self) -> str:
@@ -364,8 +351,9 @@ class EmbeddingService:
         Returns:
             String identifying the active model
         """
-        # Return the first available provider's model info
-        for provider_name in self.provider_priority:
+        # Prefer the provider that produced the latest embedding
+        candidates = [self.active_provider] if self.active_provider else self.provider_priority
+        for provider_name in candidates:
             if provider_name not in self.providers:
                 continue
                 
@@ -383,7 +371,7 @@ class EmbeddingService:
             else:
                 return f"{provider_name}:unknown"
         
-        return "fallback:random"
+        return "unavailable"
     
     def get_dimension(self) -> int:
         """
@@ -392,4 +380,6 @@ class EmbeddingService:
         Returns:
             Embedding vector dimension
         """
+        if self.active_provider:
+            return self.providers[self.active_provider].dimension
         return self.embedding_dimension
