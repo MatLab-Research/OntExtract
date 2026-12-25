@@ -303,3 +303,25 @@ def test_settings_routes_return_expected_json_contracts(
     assert details.get_json()['template_key'] == template.template_key
     assert tested.get_json()['result'] == 'Hello Route'
     assert missing.status_code == 404
+
+
+def test_settings_page_saves_system_settings(admin_client):
+    from app.models.app_settings import AppSetting
+
+    AppSetting.set_setting(
+        'purge_provenance_on_delete', True, 'provenance', 'boolean'
+    )
+    page = admin_client.get('/settings/').get_data(as_text=True)
+    assert 'user_specific' not in page
+
+    response = admin_client.post('/settings/update', json={
+        'setting_key': 'purge_provenance_on_delete',
+        'setting_value': False,
+        'category': 'provenance',
+        'data_type': 'boolean',
+    })
+
+    assert response.status_code == 200
+    assert AppSetting.get_setting(
+        'purge_provenance_on_delete', default=True
+    ) is False

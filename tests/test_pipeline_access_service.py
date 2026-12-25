@@ -470,3 +470,15 @@ def test_pipeline_query_routes_hide_unexpected_errors(
     assert artifacts.get_json()['error'] == 'Failed to get processing artifacts'
     assert 'secret' not in str(status.get_json())
     assert 'secret' not in str(artifacts.get_json())
+
+
+def test_process_document_outside_experiment_is_not_found(
+    auth_client, experiment_with_processing
+):
+    from uuid import uuid4
+
+    response = auth_client.get(
+        f'/experiments/{experiment_with_processing.id}/process_document/{uuid4()}'
+    )
+
+    assert response.status_code == 404

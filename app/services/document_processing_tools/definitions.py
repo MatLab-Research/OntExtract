@@ -6,6 +6,10 @@ from .context import ProcessorContext
 from .result import ProcessingResult
 
 
+DICTIONARY_CONFIDENCE = 0.90
+APPOSITIVE_CONFIDENCE = 0.70
+
+
 class DefinitionExtractionTools(ProcessorContext):
     def extract_definitions(self, text: str) -> ProcessingResult:
         """
@@ -43,7 +47,7 @@ class DefinitionExtractionTools(ProcessorContext):
             confidence_threshold = AppSetting.get_setting(
                 'definition_extraction_confidence_threshold',
                 user_id=self.user_id,
-                default=0.45  # Default: 45% confidence (zero-shot scores are typically lower)
+                default=0.70,
             )
 
             # Zero-shot classifier disabled - too slow on CPU for large documents
@@ -77,7 +81,7 @@ class DefinitionExtractionTools(ProcessorContext):
             definition_patterns = [
                 # Dictionary-style definitions (e.g., "AGE. Signifies those periods...")
                 # Term in ALL CAPS followed by period, definition starts with verb
-                (r'\b([A-Z][A-Z]+(?:\s+[A-Z]+)*)\.\s+((?:Signifies|Means|Denotes|Describes|Refers to|Is|Are|Was|Were|The|A|An|One who|In)\s+.+?)(?:\.\s*\n|\.\s*$)', 'dictionary', 0.90),
+                (r'\b([A-Z][A-Z]+(?:\s+[A-Z]+)*)\.\s+((?:Signifies|Means|Denotes|Describes|Refers to|Is|Are|Was|Were|The|A|An|One who|In)\s+.+?)(?:\.\s*\n|\.\s*$)', 'dictionary', DICTIONARY_CONFIDENCE),
 
                 # Explicit definitions
                 (r'([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)\s+is\s+defined\s+as\s+(.+?)(?:[.;]|$)', 'explicit_definition', 0.90),
@@ -105,6 +109,11 @@ class DefinitionExtractionTools(ProcessorContext):
                 # Or/i.e. patterns
                 (r'([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)\s+\(i\.e\.,\s+([^)]+)\)', 'ie_explanation', 0.75),
                 (r'([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*),\s+i\.e\.,\s+(.+?),', 'ie_explanation', 0.75),
+            ]
+
+            definition_patterns = [
+                pattern for pattern in definition_patterns
+                if pattern[2] >= confidence_threshold
             ]
 
             # Process text - get sentences
@@ -150,7 +159,10 @@ class DefinitionExtractionTools(ProcessorContext):
             # Pattern: "TERM. Definition text..." where TERM is ALL CAPS
             # This runs on full text before sentence splitting
             dict_pattern = r'\n([A-Z][A-Z]+(?:\s+[A-Z]+)*)\.\s+([A-Za-z].+?)(?=\n[A-Z][A-Z]+\.\s|\n-[A-Z]|\Z)'
-            dict_matches = re.finditer(dict_pattern, '\n' + text, re.DOTALL)
+            dict_matches = (
+                re.finditer(dict_pattern, '\n' + text, re.DOTALL)
+                if DICTIONARY_CONFIDENCE >= confidence_threshold else ()
+            )
 
             for match in dict_matches:
                 term = match.group(1).strip()
@@ -185,7 +197,7 @@ class DefinitionExtractionTools(ProcessorContext):
                         'term': term.title(),  # Convert to title case for readability
                         'definition': definition_text,
                         'pattern': 'dictionary',
-                        'confidence': 0.90,
+                        'confidence': DICTIONARY_CONFIDENCE,
                         'start': match.start(),
                         'end': match.end(),
                         'sentence': definition_text[:100] + ('...' if len(definition_text) > 100 else '')
@@ -328,7 +340,7 @@ class DefinitionExtractionTools(ProcessorContext):
                         })
 
             # If spaCy is available, try to extract appositive definitions
-            if nlp:
+            if nlp and APPOSITIVE_CONFIDENCE >= confidence_threshold:
                 doc = nlp(text)
                 for sent in doc.sents:
                     for token in sent:
@@ -383,7 +395,7 @@ class DefinitionExtractionTools(ProcessorContext):
                                     'term': term_phrase,
                                     'definition': definition_phrase,
                                     'pattern': 'appositive',
-                                    'confidence': 0.70,
+                                    'confidence': APPOSITIVE_CONFIDENCE,
                                     'start': token.head.idx,
                                     'end': token.idx + len(definition_phrase),
                                     'sentence': sent.text

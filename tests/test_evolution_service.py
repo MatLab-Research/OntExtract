@@ -380,3 +380,21 @@ def test_public_visualization_hides_enrichment_from_non_owner(
     assert viewed.status_code == 200
     assert b'Enrich with OED Data' not in public.data
     assert b'Enrich with OED Data' not in viewed.data
+
+
+def test_visualization_uses_focus_term_without_configuration(
+    db_session, test_user, tmp_path
+):
+    from app.services.evolution_service import EvolutionService
+
+    term, _ = _term(db_session, test_user, 'agent', extraction_method=None)
+    experiment = _experiment(
+        db_session, test_user, term, 'focus-term', configuration={}
+    )
+
+    data = EvolutionService(data_root=tmp_path).get_evolution_visualization_data(
+        experiment.id
+    )
+
+    assert data['term'] == 'agent'
+    assert data['term_record'] is term

@@ -29,7 +29,7 @@ A **Document Analysis** experiment processes documents without a focus term or a
 
 ### Add References
 
-Select **Quick Add** in the **References** panel, enter a term, and choose Merriam-Webster (**MW**) or the Oxford English Dictionary (**OED**). The entry is saved as a reference in the library and can be selected for the experiment.
+Select **Quick Add** in the **References** panel, enter a term, and choose Merriam-Webster (**MW**) or the Oxford English Dictionary (**OED**). The entry is saved as a reference in the library and can be selected for the experiment. The experiment page lists the selected references.
 
 ![References panel](../assets/images/screenshots/experiment-new-references-content.png)
 
@@ -53,6 +53,8 @@ Select **Document Pipeline** on the experiment page. The documents can be proces
 
 The **View Results** card on the experiment page opens the definitions, entities, embeddings, segments, and temporal expressions of all documents. See [View Results](view-results.md).
 
+**Continue to Semantic Analysis** in the Document Pipeline opens a timeline of the versions of the focus term, with the definition, the domain, and the source of each version. The button appears when all documents are processed.
+
 ## Manage an Experiment
 
 | Action | Effect |
@@ -61,10 +63,6 @@ The **View Results** card on the experiment page opens the definitions, entities
 | **Mark Complete** | Locks the experiment |
 | **Duplicate** | Creates an editable copy of a completed experiment |
 | **Delete** | Removes the experiment |
-
-## Limitations
-
-References are stored with the experiment and shown on its page. They are not included in the analysis.
 
 ## Troubleshooting
 

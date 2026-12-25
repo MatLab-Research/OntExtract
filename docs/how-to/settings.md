@@ -1,6 +1,6 @@
 # Settings
 
-Administrators open this page with **Settings** in the user menu. Each tab is saved separately with **Save Changes**.
+Administrators open this page with **Settings** in the user menu. The settings apply to all users. Each tab is saved separately with **Save Changes**.
 
 ## LLM Integration
 
@@ -24,7 +24,9 @@ These values are set as environment variables on the server:
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| **Confidence Threshold** | 0.70 | Threshold for definition extraction, from 0.5 to 0.95 |
+| **Confidence Threshold** | 0.70 | Minimum confidence of extracted definitions, from 0.5 to 0.95 |
+
+The confidence depends on the pattern that matched. [Definition Extraction](document-processing.md#definition-extraction) lists the value of each pattern.
 
 ## Prompt Templates
 
@@ -47,11 +49,6 @@ The table lists the Jinja2 templates for experiment descriptions with their cate
 | **Maximum Concurrent Chunks** | 3 | Number of simultaneous requests, from 1 to 10 |
 
 Text cleanup splits documents of more than 8,000 characters at paragraph boundaries, corrects each part, and joins the parts in their original order. A higher number of simultaneous requests shortens the cleanup of long documents and can exceed the rate limit of the API key.
-
-## Limitations
-
-- Saved values are stored for the user who saves them. Only **Enable LLM Template Enhancement** is read from this stored value. The other settings on this page keep their system defaults during processing and deletion.
-- The confidence threshold for definition extraction is recorded with the results and does not filter them. Use **Min Confidence** on the [definitions page](view-results.md#definitions) to hide results below a score.
 
 ## Related Guides
 

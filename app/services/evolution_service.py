@@ -235,6 +235,11 @@ class EvolutionService(BaseService):
         if term:
             return term
 
+        if experiment.term_id:
+            focus_term = db.session.get(Term, experiment.term_id)
+            if focus_term:
+                return focus_term.term_text
+
         # Get from experiment configuration
         config = self._parse_configuration(experiment)
 

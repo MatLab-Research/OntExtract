@@ -111,7 +111,7 @@ def process_document(experiment_id, document_uuid):
         ))
     except NotFoundError as exc:
         logger.warning(
-            f"Document {document.id} not found in experiment {experiment_id}: {exc}"
+            f"Document {document_uuid} not found in experiment {experiment_id}: {exc}"
         )
         abort(404)
     except PermissionError:
