@@ -25,10 +25,10 @@ cd OntExtract
 
 ### 2. (Optional) Configure Environment
 
-For LLM orchestration features and custom admin credentials, create `.env.local`:
+For LLM orchestration features and custom admin credentials, create `.env`:
 ```bash
-cp .env.docker .env.local
-nano .env.local
+cp .env.docker .env
+nano .env
 ```
 
 Add your settings:
@@ -177,8 +177,9 @@ docker-compose restart web
 # Wait for PostgreSQL to be ready
 docker-compose exec postgres pg_isready -U postgres
 
-# Manually initialize database
-docker-compose exec web flask db upgrade
+# Restart the web service, which creates the schema on a new database
+# and runs the migrations on an existing one
+docker-compose restart web
 ```
 
 ### Permission Issues with Uploads
@@ -235,6 +236,8 @@ The Docker image includes pre-downloaded ML models to avoid first-run delays:
 | Model | Size | Purpose |
 |-------|------|---------|
 | `en_core_web_sm` (spaCy) | ~12MB | Sentence segmentation, NER |
+| `all-MiniLM-L6-v2` | ~80MB | Standard embeddings, period-aware embeddings for texts from 1950 to 1999 |
+| `all-mpnet-base-v2` | ~420MB | Period-aware embeddings for all other periods |
 | `facebook/bart-large-mnli` | ~1.6GB | Zero-shot classification (disabled by default) |
 
 These models are downloaded during image build, not at runtime.
@@ -292,6 +295,9 @@ source venv/bin/activate
 pip install -r requirements.txt
 python -m spacy download en_core_web_sm
 
+# Download the embedding models (~500MB)
+python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2'); SentenceTransformer('all-mpnet-base-v2')"
+
 # Optional: Download BART model for zero-shot classification (~1.6GB)
 # Only needed if you enable ENABLE_ZERO_SHOT_DEFINITIONS=true
 # python -c "from transformers import pipeline; pipeline('zero-shot-classification', model='facebook/bart-large-mnli')"
@@ -304,8 +310,10 @@ sudo -u postgres psql -d ontextract_db -c "CREATE EXTENSION vector;"
 cp .env.example .env
 # Edit .env with your database credentials and settings
 
-# Initialize database
-flask db upgrade
+# Create the schema on a new database
+# (use "flask db upgrade" for later updates)
+python -c "from app import create_app, db; app = create_app(); app.app_context().push(); db.create_all()"
+flask db stamp head
 
 # Seed default templates and settings
 flask seed-defaults

@@ -30,6 +30,9 @@ RUN python -m nltk.downloader punkt_tab averaged_perceptron_tagger_eng maxent_ne
 # This adds ~1.6GB but avoids first-run download delay
 RUN python -c "from transformers import pipeline; pipeline('zero-shot-classification', model='facebook/bart-large-mnli')"
 
+# Download the embedding models, which the application loads from the local cache only
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2'); SentenceTransformer('all-mpnet-base-v2')"
+
 # Copy application code
 COPY . .
 
