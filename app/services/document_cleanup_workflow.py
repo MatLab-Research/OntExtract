@@ -206,10 +206,7 @@ class DocumentCleanupWorkflow:
             'cleaned_length': cleaned_length,
             'changes_accepted': accepted,
             'changes_rejected': rejected,
-            'model': original_parameters.get(
-                'model',
-                'claude-sonnet-4-5-20250929',
-            ),
+            'model': original_parameters.get('model'),
             'cleanup_method': 'llm_claude_reviewed',
         }
         if original_job:

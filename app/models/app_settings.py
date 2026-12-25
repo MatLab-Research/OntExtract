@@ -127,14 +127,12 @@ class AppSetting(db.Model):
         - enable_llm_enhancement: controls PromptService.render_and_enhance()
         - llm_max_tokens: controls max response length for LLM calls
         - default_llm_provider: used when calling LLM APIs
-        - llm_model: default model for LLM calls
         - definition_extraction_confidence_threshold: controls definition extraction sensitivity
         """
         defaults = [
             # LLM Integration Settings (used in prompt_service.py)
             ('default_llm_provider', 'anthropic', 'llm', 'string', 'Default LLM provider'),
             ('enable_llm_enhancement', True, 'llm', 'boolean', 'Enable LLM template enhancement (requires API key)'),
-            ('llm_model', 'claude-sonnet-4-5-20250929', 'llm', 'string', 'Default LLM model'),
             ('llm_max_tokens', 200, 'llm', 'integer', 'Maximum tokens for LLM responses'),
 
             # NLP Tool Settings (used in processing_tools.py)

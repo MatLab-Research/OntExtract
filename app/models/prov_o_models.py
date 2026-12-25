@@ -11,6 +11,7 @@ from datetime import datetime
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy import CheckConstraint
 from app import db
+from app.utils import claude
 
 
 class ProvAgent(db.Model):
@@ -68,28 +69,25 @@ class ProvAgent(db.Model):
         return agent
     
     @classmethod
-    def get_or_create_orchestrator_agent(cls, model_provider='anthropic'):
-        """Get or create the orchestration LLM agent"""
-        identifier = f'orchestrator_{model_provider}'
+    def get_or_create_orchestrator_agent(cls, model_provider='anthropic', model_id=None):
+        """Get or create the orchestration LLM agent, one per provider and model"""
+        if model_id is None:
+            model_id = 'gpt-4' if model_provider == 'openai' else claude.default_model()
+        identifier = f'orchestrator_{model_provider}_{model_id}'
         agent = cls.query.filter_by(foaf_name=identifier).first()
         if not agent:
             metadata = {
                 'tool_type': 'llm_orchestrator',
                 'model_provider': model_provider,
+                'model_id': model_id,
                 'capabilities': ['tool_selection', 'analysis_coordination', 'synthesis_planning'],
                 'version': '1.0'
             }
             
             if model_provider == 'anthropic':
-                metadata.update({
-                    'model_id': 'claude-sonnet-4-5-20250929',
-                    'reliability_score': 0.9
-                })
+                metadata['reliability_score'] = 0.9
             elif model_provider == 'openai':
-                metadata.update({
-                    'model_id': 'gpt-4',
-                    'reliability_score': 0.85
-                })
+                metadata['reliability_score'] = 0.85
             
             agent = cls(
                 agent_type='SoftwareAgent',

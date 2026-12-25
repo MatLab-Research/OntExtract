@@ -10,6 +10,7 @@ from app.models.app_settings import AppSetting
 from app.models.prompt_template import PromptTemplate
 from app.services.base_service import NotFoundError, ValidationError
 from app.services.prompt_service import PromptService
+from app.utils import claude
 
 
 class SettingsManagementService:
@@ -30,6 +31,7 @@ class SettingsManagementService:
             'templates': PromptTemplate.query.filter_by(is_active=True).all(),
             'active_tab': active_tab,
             'api_key_available': bool(os.getenv('ANTHROPIC_API_KEY')),
+            'llm_model': cls._llm_model(user_id),
         }
 
     @classmethod
@@ -141,7 +143,7 @@ class SettingsManagementService:
         if provider == 'anthropic':
             result = self.prompt_service._call_anthropic(
                 prompt,
-                'claude-sonnet-4-5-20250929',
+                self._llm_model(user.id),
                 api_key,
             )
         else:
@@ -156,6 +158,12 @@ class SettingsManagementService:
             'message': 'Connection successful!',
             'response': response,
         }
+
+    @staticmethod
+    def _llm_model(user_id):
+        return AppSetting.get_setting(
+            'llm_model', user_id, default=claude.default_model()
+        )
 
     @staticmethod
     def _template(template_id):

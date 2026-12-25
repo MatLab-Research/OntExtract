@@ -13,6 +13,7 @@ from datetime import datetime
 # Import shared services for multi-provider LLM access
 from app.services.langextract_document_analyzer import LangExtractDocumentAnalyzer
 from app.llm_config import get_llm_config, LLMTaskType
+from app.utils import claude
 
 logger = logging.getLogger(__name__)
 
@@ -305,13 +306,9 @@ class LLMOrchestrationCoordinator:
         
         try:
             if hasattr(self.orchestrator_llm, 'messages'):  # Anthropic
-                message = self.orchestrator_llm.messages.create(
-                    model="claude-sonnet-4-5-20250929",
-                    max_tokens=4000,
-                    temperature=0.3,  # Balanced creativity and consistency
-                    messages=[{"role": "user", "content": orchestration_prompt}]
+                response_text, _ = claude.complete(
+                    self.orchestrator_llm, orchestration_prompt, answer_tokens=4000
                 )
-                response_text = message.content[0].text.strip()
             else:  # OpenAI fallback
                 response = self.orchestrator_llm.chat.completions.create(
                     model="gpt-4",
