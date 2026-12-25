@@ -68,17 +68,21 @@ The entity labels come from the spaCy model for English. Common labels are:
 
 Definitions are found by these patterns:
 
-| Pattern | Form |
-|---------|------|
-| `dictionary` | X. Signifies Y, with the term in capital letters |
-| `explicit_definition` | X is defined as Y |
-| `explicit_reference` | X refers to Y |
-| `meaning` | X means Y |
-| `copula` | X is a Y |
-| `acronym` | IRA (Information Retrieval Agent) |
-| `also_known_as` | X (also known as Y) |
-| `ie_explanation` | X (i.e., Y) |
-| `appositive` | X, a Y, found with dependency parsing |
+| Pattern | Form | Confidence |
+|---------|------|------------|
+| `dictionary` | X. Signifies Y, with the term in capital letters | 0.90 |
+| `explicit_definition` | X is defined as Y | 0.90 |
+| `explicit_reference` | X refers to Y, X denotes Y | 0.85 |
+| `acronym` | IRA (Information Retrieval Agent) | 0.85 |
+| `meaning` | X means Y | 0.80 |
+| `meaning` | X represents Y | 0.75 |
+| `meaning` | X describes Y | 0.70 |
+| `also_known_as` | X (also known as Y) | 0.80 |
+| `ie_explanation` | X (i.e., Y) | 0.75 |
+| `appositive` | X, a Y, found with dependency parsing | 0.70 |
+| `copula` | X is a Y | 0.65 |
+
+A pattern is used if its confidence reaches the **Confidence Threshold** in [Settings](settings.md#nlp-tools). The default threshold of 0.70 excludes the `copula` pattern.
 
 These rules remove incorrect matches:
 
@@ -86,8 +90,6 @@ These rules remove incorrect matches:
 - A term has at most three words
 - A definition has 10 to 200 characters
 - Citations and lists of years are rejected
-
-A zero-shot classifier can adjust the confidence scores. Set `ENABLE_ZERO_SHOT_DEFINITIONS=true` on the server to use it. The classifier model has a size of about 1.6 GB and is slow without a GPU.
 
 ## Temporal Extraction
 
