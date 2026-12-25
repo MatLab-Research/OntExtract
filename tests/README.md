@@ -11,8 +11,6 @@ tests/
 ├── test_temporal_experiment_integration.py  # Main integration tests
 ├── test_experiments_crud.py                 # Experiment CRUD operations
 ├── test_historical_pipeline.py              # Historical document processing
-├── test_langgraph_orchestration.py         # LangGraph workflow tests
-├── test_orchestration_from_db.py           # Database integration tests
 └── ...
 ```
 

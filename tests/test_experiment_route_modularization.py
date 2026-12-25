@@ -58,17 +58,6 @@ def test_experiment_routes_are_grouped_by_responsibility(app):
     assert actual_modules == expected_modules
 
 
-def test_experiment_result_helpers_have_one_canonical_home():
-    from app.routes.experiments.results import helpers
-
-    assert helpers._get_experiment_documents.__module__ == (
-        "app.routes.experiments.results.helpers"
-    )
-    assert helpers._get_orchestration_results.__module__ == (
-        "app.routes.experiments.results.helpers"
-    )
-
-
 def test_split_route_dependencies_have_canonical_contexts():
     from app.routes.experiments.crud import context as crud_context
     from app.routes.experiments.orchestration import context as orchestration_context

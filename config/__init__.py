@@ -71,27 +71,12 @@ class Config:
 
     # Reference metadata enrichment flags
     PREFILL_METADATA = os.environ.get('PREFILL_METADATA', 'True').lower() in {'true','1','yes','on','y','t'}
-    PREFILL_USE_LANGEXTRACT = os.environ.get('PREFILL_USE_LANGEXTRACT', 'False').lower() in {'true','1','yes','on','y','t'}
     PREFILL_USE_ZOTERO = os.environ.get('PREFILL_USE_ZOTERO', 'False').lower() in {'true','1','yes','on','y','t'}
     ZOTERO_API_KEY = os.environ.get('ZOTERO_API_KEY')
     ZOTERO_USER_ID = os.environ.get('ZOTERO_USER_ID')
     
-    # Google Cloud Configuration (disabled by default - requires credentials)
-    GOOGLE_APPLICATION_CREDENTIALS = os.environ.get('GOOGLE_APPLICATION_CREDENTIALS')
-    GOOGLE_PROJECT_ID = os.environ.get('GOOGLE_PROJECT_ID')
-    GOOGLE_LOCATION = os.environ.get('GOOGLE_LOCATION', 'us-central1')
-    GOOGLE_LANGUAGE_SERVICE_ENABLED = os.environ.get('GOOGLE_LANGUAGE_SERVICE_ENABLED', 'False').lower() == 'true'
-    GOOGLE_TRANSLATE_SERVICE_ENABLED = os.environ.get('GOOGLE_TRANSLATE_SERVICE_ENABLED', 'False').lower() == 'true'
+    # Google Gemini Configuration
     GOOGLE_GEMINI_API_KEY = os.environ.get('GOOGLE_GEMINI_API_KEY')
-    
-    # Processing Configuration
-    ENABLE_BATCH_PROCESSING = os.environ.get('ENABLE_BATCH_PROCESSING', 'True').lower() == 'true'
-    MAX_CONCURRENT_JOBS = int(os.environ.get('MAX_CONCURRENT_JOBS', 3))
-    
-    # RAG Configuration
-    EMBEDDING_MODEL = os.environ.get('EMBEDDING_MODEL', 'sentence-transformers/all-MiniLM-L6-v2')
-    VECTOR_DIMENSION = int(os.environ.get('VECTOR_DIMENSION', 384))
-    SIMILARITY_THRESHOLD = float(os.environ.get('SIMILARITY_THRESHOLD', 0.7))
     
     # Redis Configuration
     REDIS_URL = os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
