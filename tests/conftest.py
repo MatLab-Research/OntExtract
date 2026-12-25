@@ -497,6 +497,32 @@ def experiment_with_processing(db_session, test_user, sample_documents):
 # ==============================================================================
 
 @pytest.fixture
+def embedding_models(monkeypatch):
+    """Replace local embedding models with stand-ins of the correct dimension."""
+    from app.services import period_aware_embedding_service as module
+
+    dimensions = {
+        config['model']: config['dimension']
+        for config in module.PeriodAwareEmbeddingService.PERIOD_MODELS.values()
+    }
+    available = set(dimensions)
+
+    class StandInProvider:
+        def __init__(self, model_name):
+            self.model_name = model_name
+
+        def is_available(self):
+            return self.model_name in available
+
+        def get_embedding(self, text):
+            return [0.1] * dimensions[self.model_name]
+
+    monkeypatch.setattr(module, 'LocalEmbeddingProvider', StandInProvider)
+    monkeypatch.setattr(module, '_period_aware_service', None)
+    return available
+
+
+@pytest.fixture
 def sample_txt_file():
     """
     Create a sample text file for upload testing.

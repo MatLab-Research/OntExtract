@@ -21,8 +21,14 @@ import warnings
 # ==============================================================================
 
 @pytest.fixture
-def period_service():
-    """Create a fresh PeriodAwareEmbeddingService instance."""
+def available_models(embedding_models):
+    """Names of the stand-in models that can be loaded."""
+    return embedding_models
+
+
+@pytest.fixture
+def period_service(embedding_models):
+    """Create a fresh PeriodAwareEmbeddingService instance with stand-in models."""
     from app.services.period_aware_embedding_service import PeriodAwareEmbeddingService
     return PeriodAwareEmbeddingService()
 
@@ -254,17 +260,34 @@ class TestEmbeddingGeneration:
         for field in required_fields:
             assert field in result, f"Missing field: {field}"
 
-    def test_fallback_embedding_on_error(self, period_service):
-        """Test that fallback embedding is returned on error."""
-        # This tests the service's error handling
-        with patch.object(period_service, 'base_service', None):
-            result = period_service.generate_period_aware_embedding(
-                text="Test text"
-            )
+    @pytest.mark.parametrize(('year', 'model', 'dimension'), [
+        (1800, 'sentence-transformers/all-mpnet-base-v2', 768),
+        (1975, 'sentence-transformers/all-MiniLM-L6-v2', 384),
+    ])
+    def test_selected_model_computes_embedding(self, period_service, year, model, dimension):
+        """Test that the reported model is the model that computes the vector."""
+        result = period_service.generate_period_aware_embedding(text="Test text", year=year)
 
-            # Should still return an embedding (fallback)
-            assert 'embedding' in result
-            assert len(result['embedding']) > 0
+        assert result['model_used'] == model
+        assert len(result['embedding']) == dimension
+
+    def test_default_model_is_reported_when_selected_model_is_missing(
+        self, period_service, available_models
+    ):
+        """Test that the result names the default model when it is used."""
+        available_models.discard('sentence-transformers/all-mpnet-base-v2')
+
+        result = period_service.generate_period_aware_embedding(text="Test text", year=1800)
+
+        assert result['model_used'] == period_service.DEFAULT_MODEL
+        assert result['dimension'] == 384
+
+    def test_error_when_no_model_is_available(self, period_service, available_models):
+        """Test that no vector is returned without a model."""
+        available_models.clear()
+
+        with pytest.raises(RuntimeError, match='No embedding model is available'):
+            period_service.generate_period_aware_embedding(text="Test text")
 
 
 # ==============================================================================
@@ -357,7 +380,6 @@ class TestModelAvailability:
         available = period_service.get_available_models()
 
         assert 'period_models' in available
-        assert 'base_service_available' in available
         assert 'total_models' in available
         assert available['total_models'] > 0
 
