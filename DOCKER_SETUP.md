@@ -238,11 +238,8 @@ The Docker image includes pre-downloaded ML models to avoid first-run delays:
 | `en_core_web_sm` (spaCy) | ~12MB | Sentence segmentation, NER |
 | `all-MiniLM-L6-v2` | ~80MB | Standard embeddings, period-aware embeddings for texts from 1950 to 1999 |
 | `all-mpnet-base-v2` | ~420MB | Period-aware embeddings for all other periods |
-| `facebook/bart-large-mnli` | ~1.6GB | Zero-shot classification (disabled by default) |
 
 These models are downloaded during image build, not at runtime.
-
-**Note**: Zero-shot classification for definition extraction is disabled by default due to CPU performance. Definition extraction uses pattern matching instead. Enable with `ENABLE_ZERO_SHOT_DEFINITIONS=true` if you have GPU acceleration.
 
 ---
 
@@ -297,10 +294,6 @@ python -m spacy download en_core_web_sm
 
 # Download the embedding models (~500MB)
 python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2'); SentenceTransformer('all-mpnet-base-v2')"
-
-# Optional: Download BART model for zero-shot classification (~1.6GB)
-# Only needed if you enable ENABLE_ZERO_SHOT_DEFINITIONS=true
-# python -c "from transformers import pipeline; pipeline('zero-shot-classification', model='facebook/bart-large-mnli')"
 
 # Configure PostgreSQL
 sudo -u postgres psql -c "CREATE DATABASE ontextract_db;"

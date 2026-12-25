@@ -5,9 +5,18 @@ Provides flexible date parsing for publication dates, similar to Zotero.
 Accepts year-only, year-month, or full date formats and converts to datetime.date.
 """
 
-from datetime import date
+from datetime import date, datetime
 from typing import Optional, Union
 import re
+
+from dateutil import parser as dateutil_parser
+
+
+# A month name, or digits joined as in a numeric date
+_MONTH_OR_NUMERIC_DATE = re.compile(
+    r'\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\d[-/.]\d',
+    re.IGNORECASE,
+)
 
 
 def parse_flexible_date(date_input: Union[str, int, date, None]) -> Optional[date]:
@@ -84,6 +93,50 @@ def parse_flexible_date(date_input: Union[str, int, date, None]) -> Optional[dat
     except (ValueError, OverflowError):
         # Invalid date values (e.g., month 13, day 32)
         return None
+
+
+def normalize_date_expression(text: str) -> str:
+    """
+    Normalize a date expression to the parts that the text states.
+
+    Returns the text unchanged if it does not contain exactly one four-digit
+    year or cannot be parsed.
+
+    Examples:
+        >>> normalize_date_expression('the year 1857')
+        '1857'
+
+        >>> normalize_date_expression('March 1890')
+        '1890-03'
+
+        >>> normalize_date_expression('12 May 1957')
+        '1957-05-12'
+
+        >>> normalize_date_expression('the 20th century')
+        'the 20th century'
+    """
+    decades = re.findall(r"\b(\d{3}0)'?s\b", text)
+    years = re.findall(r'\b\d{4}\b', text)
+    if decades or len(years) != 1:
+        return text
+
+    # The parser takes missing parts from the default date, so a part that
+    # differs between two defaults is missing in the text.
+    try:
+        first, second = (
+            dateutil_parser.parse(text, fuzzy=True, default=default)
+            for default in (datetime(2000, 1, 1), datetime(2001, 2, 2))
+        )
+    except (ValueError, OverflowError):
+        return text
+
+    if first.year != int(years[0]) or second.year != first.year:
+        return text
+    if first.month != second.month or not _MONTH_OR_NUMERIC_DATE.search(text):
+        return years[0]
+    if first.day != second.day:
+        return f'{years[0]}-{first.month:02d}'
+    return first.date().isoformat()
 
 
 def format_date_display(publication_date: Optional[date]) -> str:

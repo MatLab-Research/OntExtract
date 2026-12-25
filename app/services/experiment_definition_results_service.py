@@ -156,18 +156,13 @@ class ExperimentDefinitionResultsService:
                 'confidence': 0,
                 'sentence': '',
             }
-        method = metadata.get('method', 'pattern_matching')
         return {
             'id': f'artifact_{artifact.id}',
             **values,
             'start_char': metadata.get('start_char'),
             'end_char': metadata.get('end_char'),
-            'method': method,
-            'source': (
-                'zeroshot'
-                if 'zero_shot' in method.lower() or 'zeroshot' in method.lower()
-                else 'pattern'
-            ),
+            'method': metadata.get('method', 'pattern_matching'),
+            'source': 'pattern',
             **cls._document_fields(artifact.document_id, document),
         }
 

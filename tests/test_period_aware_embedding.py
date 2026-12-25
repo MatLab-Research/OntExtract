@@ -196,6 +196,16 @@ class TestTextAnalysis:
 
         assert result['likely_archaic'] is False
 
+    @pytest.mark.parametrize('text', [
+        'A modern report about networks without wires.',
+        'Although worthy goals exist, the method is healthy.',
+    ])
+    def test_archaic_words_inside_other_words_are_ignored(self, period_service, text):
+        """Words such as "without" contain an archaic word but are not archaic."""
+        result = period_service._analyze_text_characteristics(text)
+
+        assert result['likely_archaic'] is False
+
     def test_text_analysis_from_sample(self, period_service, sample_texts):
         """Test model selection using text sample analysis."""
         result = period_service.select_model_for_period(text_sample=sample_texts['archaic'])

@@ -1,20 +1,17 @@
 """Definition extraction tools."""
 
-import os
-
 from .context import ProcessorContext
 from .result import ProcessingResult
+
+
+DICTIONARY_CONFIDENCE = 0.90
+APPOSITIVE_CONFIDENCE = 0.70
 
 
 class DefinitionExtractionTools(ProcessorContext):
     def extract_definitions(self, text: str) -> ProcessingResult:
         """
-        Extract term definitions using transformer-enhanced pattern matching.
-
-        Hybrid approach:
-        1. Uses zero-shot classification (transformer) to identify candidate definition sentences
-        2. Applies enhanced pattern extraction to candidates
-        3. Falls back to pure pattern-based if transformers unavailable
+        Extract term definitions with sentence patterns and dependency parsing.
 
         Identifies definitional patterns including:
         - Explicit definitions (X is defined as Y, X refers to Y)
@@ -30,7 +27,7 @@ class DefinitionExtractionTools(ProcessorContext):
             - term: the term being defined
             - definition: the definition text
             - pattern: the definition pattern type
-            - confidence: extraction confidence score (boosted by transformer)
+            - confidence: fixed score of the pattern
             - start: character start position
             - end: character end position
         """
@@ -43,27 +40,8 @@ class DefinitionExtractionTools(ProcessorContext):
             confidence_threshold = AppSetting.get_setting(
                 'definition_extraction_confidence_threshold',
                 user_id=self.user_id,
-                default=0.45  # Default: 45% confidence (zero-shot scores are typically lower)
+                default=0.70,
             )
-
-            # Zero-shot classifier disabled - too slow on CPU for large documents
-            # Pattern matching with strict validation provides good results
-            # To re-enable: set ENABLE_ZERO_SHOT_DEFINITIONS=true in environment
-            classifier_available = False
-            definition_classifier = None
-
-            if os.environ.get('ENABLE_ZERO_SHOT_DEFINITIONS', '').lower() == 'true':
-                try:
-                    from transformers import pipeline
-                    # Use zero-shot classification to score definition sentences
-                    definition_classifier = pipeline(
-                        "zero-shot-classification",
-                        model="facebook/bart-large-mnli",
-                        device=-1  # CPU (-1), use 0 for GPU
-                    )
-                    classifier_available = True
-                except (ImportError, Exception):
-                    classifier_available = False
 
             # Load spaCy model for sentence segmentation and dependency parsing
             try:
@@ -77,7 +55,7 @@ class DefinitionExtractionTools(ProcessorContext):
             definition_patterns = [
                 # Dictionary-style definitions (e.g., "AGE. Signifies those periods...")
                 # Term in ALL CAPS followed by period, definition starts with verb
-                (r'\b([A-Z][A-Z]+(?:\s+[A-Z]+)*)\.\s+((?:Signifies|Means|Denotes|Describes|Refers to|Is|Are|Was|Were|The|A|An|One who|In)\s+.+?)(?:\.\s*\n|\.\s*$)', 'dictionary', 0.90),
+                (r'\b([A-Z][A-Z]+(?:\s+[A-Z]+)*)\.\s+((?:Signifies|Means|Denotes|Describes|Refers to|Is|Are|Was|Were|The|A|An|One who|In)\s+.+?)(?:\.\s*\n|\.\s*$)', 'dictionary', DICTIONARY_CONFIDENCE),
 
                 # Explicit definitions
                 (r'([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)\s+is\s+defined\s+as\s+(.+?)(?:[.;]|$)', 'explicit_definition', 0.90),
@@ -107,6 +85,11 @@ class DefinitionExtractionTools(ProcessorContext):
                 (r'([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*),\s+i\.e\.,\s+(.+?),', 'ie_explanation', 0.75),
             ]
 
+            definition_patterns = [
+                pattern for pattern in definition_patterns
+                if pattern[2] >= confidence_threshold
+            ]
+
             # Process text - get sentences
             if nlp:
                 doc = nlp(text)
@@ -115,42 +98,16 @@ class DefinitionExtractionTools(ProcessorContext):
                 # Fallback: simple sentence splitting
                 sentences = re.split(r'[.!?]+\s+', text)
 
-            # Use zero-shot classification to score sentences (for confidence boosting, not filtering)
-            # Zero-shot often misclassifies definition-containing sentences as "example"
-            # so we don't use it for filtering, only for confidence adjustment
-            sentence_scores = {}
-            classifier_used_for_boost = False
-
-            if classifier_available and definition_classifier:
-                try:
-                    # Score each sentence
-                    for sent in sentences:
-                        if len(sent) < 20 or len(sent) > 500:
-                            continue
-
-                        result = definition_classifier(
-                            sent,
-                            candidate_labels=['definition', 'example', 'statement'],
-                            multi_label=False
-                        )
-
-                        # Store the definition probability for confidence boosting
-                        def_idx = result['labels'].index('definition')
-                        sentence_scores[sent] = result['scores'][def_idx]
-
-                    classifier_used_for_boost = True
-
-                except Exception as e:
-                    # If classifier fails, proceed without it
-                    pass
-
             seen_terms = set()
 
             # First, check for dictionary-style document format (term entries spanning multiple lines)
             # Pattern: "TERM. Definition text..." where TERM is ALL CAPS
             # This runs on full text before sentence splitting
             dict_pattern = r'\n([A-Z][A-Z]+(?:\s+[A-Z]+)*)\.\s+([A-Za-z].+?)(?=\n[A-Z][A-Z]+\.\s|\n-[A-Z]|\Z)'
-            dict_matches = re.finditer(dict_pattern, '\n' + text, re.DOTALL)
+            dict_matches = (
+                re.finditer(dict_pattern, '\n' + text, re.DOTALL)
+                if DICTIONARY_CONFIDENCE >= confidence_threshold else ()
+            )
 
             for match in dict_matches:
                 term = match.group(1).strip()
@@ -185,17 +142,14 @@ class DefinitionExtractionTools(ProcessorContext):
                         'term': term.title(),  # Convert to title case for readability
                         'definition': definition_text,
                         'pattern': 'dictionary',
-                        'confidence': 0.90,
+                        'confidence': DICTIONARY_CONFIDENCE,
                         'start': match.start(),
                         'end': match.end(),
                         'sentence': definition_text[:100] + ('...' if len(definition_text) > 100 else '')
                     })
 
-            # Always use all sentences - pattern validation handles quality
-            candidate_sentences = sentences
-
-            # Apply patterns to candidate sentences
-            for sent in candidate_sentences:
+            # Apply patterns to all sentences
+            for sent in sentences:
                 for pattern, pattern_type, confidence in definition_patterns:
                     # Use IGNORECASE for most patterns, but not for acronym (needs exact case matching)
                     flags = 0 if pattern_type == 'acronym' else re.IGNORECASE
@@ -328,7 +282,7 @@ class DefinitionExtractionTools(ProcessorContext):
                         })
 
             # If spaCy is available, try to extract appositive definitions
-            if nlp:
+            if nlp and APPOSITIVE_CONFIDENCE >= confidence_threshold:
                 doc = nlp(text)
                 for sent in doc.sents:
                     for token in sent:
@@ -383,7 +337,7 @@ class DefinitionExtractionTools(ProcessorContext):
                                     'term': term_phrase,
                                     'definition': definition_phrase,
                                     'pattern': 'appositive',
-                                    'confidence': 0.70,
+                                    'confidence': APPOSITIVE_CONFIDENCE,
                                     'start': token.head.idx,
                                     'end': token.idx + len(definition_phrase),
                                     'sentence': sent.text
@@ -398,23 +352,17 @@ class DefinitionExtractionTools(ProcessorContext):
                 pattern_counts[defn['pattern']] = pattern_counts.get(defn['pattern'], 0) + 1
 
             # Build method string based on what was used
-            method_parts = []
-            if classifier_available:
-                method_parts.append("zero_shot_filtering")
-            method_parts.append("pattern_matching")
+            method_parts = ["pattern_matching"]
             if nlp:
                 method_parts.append("dependency_parsing")
 
             metadata = {
                 "total_definitions": len(definitions),
-                "sentences_scored": len(sentence_scores) if classifier_used_for_boost else 0,
-                "total_sentences_analyzed": len(candidate_sentences),
+                "total_sentences_analyzed": len(sentences),
                 "pattern_types": pattern_counts,
                 "unique_patterns": len(pattern_counts),
                 "unique_terms": len(seen_terms),
                 "method": "+".join(method_parts),
-                "classifier_model": "facebook/bart-large-mnli" if classifier_available else None,
-                "classifier_used": classifier_used_for_boost,
                 "confidence_threshold": confidence_threshold,
                 "text_length": len(text)
             }

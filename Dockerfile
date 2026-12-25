@@ -26,10 +26,6 @@ RUN python -m spacy download en_core_web_sm
 # Download NLTK data for sentence tokenization, entity extraction and WordNet
 RUN python -m nltk.downloader punkt_tab averaged_perceptron_tagger_eng maxent_ne_chunker_tab words wordnet
 
-# Download BART model for zero-shot classification (definition extraction)
-# This adds ~1.6GB but avoids first-run download delay
-RUN python -c "from transformers import pipeline; pipeline('zero-shot-classification', model='facebook/bart-large-mnli')"
-
 # Download the embedding models, which the application loads from the local cache only
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2'); SentenceTransformer('all-mpnet-base-v2')"
 

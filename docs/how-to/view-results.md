@@ -21,7 +21,7 @@ Each page can be filtered by document. The **Process Document** page has links t
 
 ![Definitions page](../assets/images/screenshots/results-definitions-content.png)
 
-The page shows the term, the definition, the publication year of the document, and the [pattern](document-processing.md#definition-extraction) that matched. **Min Confidence** hides definitions below a score. The score is a fixed value for each pattern, from 0.65 for "X is a Y" to 0.90 for "X is defined as Y".
+The page shows the term, the definition, the publication year of the document, and the [pattern](document-processing.md#definition-extraction) that matched. **Min Confidence** hides definitions below a score. The score is a fixed value for each pattern.
 
 ## Entities
 
@@ -33,7 +33,7 @@ The buttons above the list filter the entities by label. Named entities have a c
 
 ![Temporal expressions page](../assets/images/screenshots/results-temporal-content.png)
 
-The page lists each expression with its type, its position in the text, and a normalized value if one is available.
+The page lists each expression with its type and its position in the text. A normalized value contains the parts of the date that the text states, such as `1857`, `1890-03`, or `1957-05-12`.
 
 ## Results of an Orchestrated Run
 
@@ -50,11 +50,6 @@ The page shows the operations for each document and the generated synthesis. See
 | Segments, entities, and definitions | CSV | Results of a single document |
 | Provenance record of an orchestrated run | JSON | Results page of the run |
 | Provenance graph | PNG | **Provenance** > **Graph View** |
-
-## Limitations
-
-- Normalized dates are complete dates. Parts that are missing in the text are filled with the date of processing, so the year is the only reliable part of a value for an expression such as "1995". Expressions without a year, such as "the 20th century", can receive an incorrect value.
-- The embeddings page describes the vectors and does not offer a similarity search.
 
 ## Troubleshooting
 

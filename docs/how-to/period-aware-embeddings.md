@@ -89,7 +89,6 @@ Drift between two embeddings is the cosine distance between them.
 
 - The general models are trained on modern text. No model in the table is trained on texts from a historical period.
 - Vectors with different dimensions cannot be compared. Documents from 1950 to 1999 have vectors of a different length than documents from other periods. Use **Local Embeddings** to compare documents across these periods.
-- The check for archaic words also matches parts of longer words, such as "thou" in "without". Add a publication date so that the year determines the model.
 
 ## References
 

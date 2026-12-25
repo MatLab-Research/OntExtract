@@ -117,7 +117,7 @@ def test_canonical_definition_artifacts_are_experiment_isolated(
             'definition': 'Definition owned by the second experiment.',
             'confidence': 0.88,
         },
-        {'method': 'zero_shot_classifier'},
+        {'method': 'pattern_matching+dependency_parsing'},
     )
 
     first_context = ExperimentDefinitionResultsService.get_context(first.id)
@@ -129,7 +129,7 @@ def test_canonical_definition_artifacts_are_experiment_isolated(
     assert [item['term'] for item in second_context['definitions']] == [
         'second-only'
     ]
-    assert second_context['definitions'][0]['source'] == 'zeroshot'
+    assert second_context['definitions'][0]['source'] == 'pattern'
 
 
 def test_artifact_normalization_grouping_sorting_and_counts(
