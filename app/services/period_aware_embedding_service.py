@@ -17,18 +17,8 @@ import logging
 import numpy as np
 from typing import List, Dict, Any, Optional, Tuple, Union
 from datetime import datetime
-import sys
 
-# Add shared services to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'shared_services'))
-
-try:
-    from embedding.embedding_service import EmbeddingService
-    EMBEDDING_SERVICE_AVAILABLE = True
-except ImportError:
-    EMBEDDING_SERVICE_AVAILABLE = False
-    import warnings
-    warnings.warn("Base embedding service not available")
+from shared_services.embedding.embedding_service import LocalEmbeddingProvider
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +34,8 @@ class PeriodAwareEmbeddingService:
     handle archaic spelling and usage patterns."
     """
     
+    DEFAULT_MODEL = 'sentence-transformers/all-MiniLM-L6-v2'
+
     # Period-appropriate embedding models as specified in JCDL paper
     # Each period uses a different model optimized for that era's language patterns
     PERIOD_MODELS = {
@@ -115,15 +107,8 @@ class PeriodAwareEmbeddingService:
     
     def __init__(self):
         """Initialize the period-aware embedding service."""
-        self.base_service = None
         self.model_cache = {}
-        
-        if EMBEDDING_SERVICE_AVAILABLE:
-            self.base_service = EmbeddingService()
-            logger.info("Period-aware embedding service initialized")
-        else:
-            logger.warning("Base embedding service unavailable - period awareness will be limited")
-    
+
     def select_model_for_period(self, 
                                year: Optional[int] = None, 
                                domain: Optional[str] = None,
@@ -215,23 +200,30 @@ class PeriodAwareEmbeddingService:
             
         Returns:
             Dictionary with embedding and model selection metadata
+
+        Raises:
+            RuntimeError: If neither the selected nor the default model is available
         """
         # Select appropriate model
         model_selection = self.select_model_for_period(year, domain, text, metadata)
         
-        # Generate embedding using selected model
+        selected_model = model_selection['model']
         try:
-            if self.base_service:
-                # Use base service with selected model
-                embedding = self._generate_with_model(text, model_selection['model'])
-            else:
-                # Fallback to simple embedding generation
-                embedding = self._fallback_embedding(text)
-            
+            provider = self._provider_for(selected_model)
+            model_used = selected_model
+            model_description = model_selection['description']
+            if provider is None:
+                provider = self._provider_for(self.DEFAULT_MODEL)
+                model_used = self.DEFAULT_MODEL
+                model_description = f'Default model used because {selected_model} is not available'
+            if provider is None:
+                raise RuntimeError(f'No embedding model is available for {selected_model}')
+            embedding = provider.get_embedding(text)
+
             result = {
                 'embedding': embedding,
-                'model_used': model_selection['model'],
-                'model_description': model_selection['description'],
+                'model_used': model_used,
+                'model_description': model_description,
                 'selection_reason': model_selection['selection_reason'],
                 'selection_confidence': model_selection['selection_confidence'],
                 'dimension': len(embedding) if embedding else model_selection['dimension'],
@@ -245,19 +237,12 @@ class PeriodAwareEmbeddingService:
                 'era': model_selection.get('era')
             }
             
-            logger.info(f"Generated period-aware embedding using {model_selection['model']}")
+            logger.info(f"Generated period-aware embedding using {model_used}")
             return result
             
         except Exception as e:
             logger.error(f"Failed to generate period-aware embedding: {e}")
-            # Return fallback result
-            return {
-                'embedding': self._fallback_embedding(text),
-                'model_used': 'fallback',
-                'error': str(e),
-                'selection_confidence': 0.1,
-                'dimension': 384
-            }
+            raise
     
     def calculate_period_drift(self, 
                               term: str,
@@ -367,37 +352,15 @@ class PeriodAwareEmbeddingService:
             'technical_score': technical_count / len(text.split()) * 100
         }
     
-    def _generate_with_model(self, text: str, model_name: str) -> List[float]:
-        """Generate embedding using specific model via base service."""
-        if self.base_service:
-            # Configure base service to use specific model
-            original_model = self.base_service.model_name
-            self.base_service.model_name = model_name
-            
-            try:
-                embedding = self.base_service.get_embedding(text)
-                return embedding
-            finally:
-                # Restore original model
-                self.base_service.model_name = original_model
-        
-        return self._fallback_embedding(text)
-    
-    def _fallback_embedding(self, text: str) -> List[float]:
-        """Generate simple fallback embedding."""
-        # Very simple hash-based embedding for fallback
-        import hashlib
-        hash_obj = hashlib.md5(text.encode())
-        hash_bytes = hash_obj.digest()
-        
-        # Convert to 384-dimensional vector (matching default dimension)
-        embedding = []
-        for i in range(384):
-            byte_idx = i % len(hash_bytes)
-            embedding.append((hash_bytes[byte_idx] - 128) / 128.0)
-        
-        return embedding
-    
+    def _provider_for(self, model_name: str) -> Optional[LocalEmbeddingProvider]:
+        """Return a cached provider for the model, or None if it cannot load."""
+        if model_name not in self.model_cache:
+            provider = LocalEmbeddingProvider(model_name)
+            if not provider.is_available():
+                return None
+            self.model_cache[model_name] = provider
+        return self.model_cache[model_name]
+
     def _calculate_drift_confidence(self, 
                                    embeddings1: List[List[float]], 
                                    embeddings2: List[List[float]], 
@@ -418,7 +381,6 @@ class PeriodAwareEmbeddingService:
         """Get information about available period-aware models."""
         return {
             'period_models': self.PERIOD_MODELS,
-            'base_service_available': EMBEDDING_SERVICE_AVAILABLE,
             'total_models': len(self.PERIOD_MODELS)
         }
     
@@ -426,18 +388,10 @@ class PeriodAwareEmbeddingService:
         """Check health of period-aware embedding service."""
         health = {
             'service_status': 'ok',
-            'base_service_available': EMBEDDING_SERVICE_AVAILABLE,
+            'default_model_available': self._provider_for(self.DEFAULT_MODEL) is not None,
             'period_models_count': len(self.PERIOD_MODELS),
             'model_cache_size': len(self.model_cache)
         }
-        
-        if self.base_service:
-            try:
-                # Test base service
-                test_embedding = self.base_service.get_embedding("test")
-                health['base_service_test'] = 'passed' if test_embedding else 'failed'
-            except Exception as e:
-                health['base_service_error'] = str(e)
         
         return health
 

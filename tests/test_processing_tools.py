@@ -716,7 +716,7 @@ class TestPeriodAwareEmbeddingBasic:
     """
 
     @pytest.fixture
-    def processor(self):
+    def processor(self, embedding_models):
         return DocumentProcessor()
 
     def test_generates_embedding(self, processor):
@@ -754,6 +754,16 @@ class TestPeriodAwareEmbeddingBasic:
 
         assert result.status == "success"
         assert result.metadata.get('truncated', False) or len(text) <= 5000
+
+
+    def test_reports_error_without_model(self, processor, embedding_models):
+        """Returns an error status when no model is available."""
+        embedding_models.clear()
+
+        result = processor.period_aware_embedding("Test document.")
+
+        assert result.status == "error"
+        assert not result.data
 
 
 class TestToolExecutor:

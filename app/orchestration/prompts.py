@@ -104,8 +104,8 @@ def filter_llm_output(text: str) -> str:
 
     # Replace each banned word with its neutral alternative
     for banned, replacement in WORD_REPLACEMENTS.items():
-        # Case-insensitive replacement preserving original case
-        pattern = re.compile(re.escape(banned), re.IGNORECASE)
+        # Case-insensitive replacement of whole words preserving original case
+        pattern = re.compile(rf'(?<![\w-]){re.escape(banned)}(?![\w-])', re.IGNORECASE)
 
         def replace_match(match):
             original = match.group(0)

@@ -232,6 +232,46 @@ class TemporalWordUsageExtractor:
             metadata=metadata
         )
     
+    def extract_word_contexts(self, text: str, target_words: List[str],
+                              context_window: Optional[int] = None) -> Dict[str, List[WordUsageContext]]:
+        """
+        Extract the contexts in which specific words or phrases occur.
+        
+        Args:
+            text: Text to search
+            target_words: Words or phrases to find, regardless of case
+            context_window: Number of words on each side (defaults to the extractor setting)
+            
+        Returns:
+            Dictionary that maps each target to its contexts
+        """
+        window = self.context_window if context_window is None else context_window
+        contexts = {target: [] for target in target_words}
+        document_position = 0
+        
+        for sentence in re.split(r'(?<=[.!?])\s+', text.strip()):
+            tokens = re.findall(r"\w+(?:[-'\u2019]\w+)*", sentence)
+            lowered = [token.lower() for token in tokens]
+            for target in target_words:
+                words = target.lower().split()
+                if not words:
+                    continue
+                for i in range(len(tokens) - len(words) + 1):
+                    if lowered[i:i + len(words)] != words:
+                        continue
+                    end = i + len(words)
+                    contexts[target].append(WordUsageContext(
+                        word=target,
+                        sentence=sentence,
+                        left_context=lowered[max(0, i - window):i],
+                        right_context=lowered[end:end + window],
+                        sentence_position=i,
+                        document_position=document_position + i
+                    ))
+            document_position += len(tokens)
+        
+        return contexts
+    
     def _extract_unit_patterns(self, text: str, unit_id: str,
                               word_contexts: Dict, collocations: Dict,
                               syntactic_patterns: Dict, frequency_dist: Counter):
