@@ -13,6 +13,8 @@ from app.utils.auth_decorators import api_require_login_for_write
 from app import db
 from app.models.document import Document
 from app.models.processing_job import ProcessingJob
+from app.services.base_service import PermissionError
+from app.services.document_access_service import DocumentAccessService
 from app.services.enhanced_document_processor import EnhancedDocumentProcessor
 
 from . import processing_bp
@@ -44,6 +46,9 @@ def batch_enhanced_processing():
                 'success': False,
                 'error': f'Invalid document IDs: {list(invalid_ids)}'
             }), 400
+
+        for document in valid_documents:
+            DocumentAccessService.require_edit(document, current_user)
 
         # Create batch processing job
         job = ProcessingJob(
@@ -105,5 +110,7 @@ def batch_enhanced_processing():
             'errors': batch_result['errors']
         })
 
+    except PermissionError:
+        return jsonify({'success': False, 'error': 'Permission denied'}), 403
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
