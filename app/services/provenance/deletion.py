@@ -242,6 +242,8 @@ class ProvenanceDeletionMixin:
         """
         Delete or invalidate provenance records for an experiment and its documents.
 
+        Changes are flushed, and the caller commits the transaction.
+
         Args:
             experiment_id: ID of the experiment being deleted
             document_ids: List of document IDs whose provenance should be affected
@@ -284,8 +286,22 @@ class ProvenanceDeletionMixin:
                 ).all()
                 doc_activities.extend(doc_acts)
 
-        all_entities = exp_entities + doc_entities
-        all_activities = exp_activities + doc_activities
+        all_activities = list({
+            activity.activity_id: activity
+            for activity in exp_activities + doc_activities
+        }.values())
+        entities_by_id = {
+            entity.entity_id: entity for entity in exp_entities + doc_entities
+        }
+        if purge and all_activities:
+            # An entity cannot exist without the activity that generated it
+            generated = ProvEntity.query.filter(ProvEntity.wasgeneratedby.in_(
+                [activity.activity_id for activity in all_activities]
+            )).all()
+            entities_by_id.update(
+                (entity.entity_id, entity) for entity in generated
+            )
+        all_entities = list(entities_by_id.values())
 
         if not all_entities and not all_activities:
             return {'success': True, 'entities_affected': 0, 'activities_affected': 0}
@@ -333,12 +349,6 @@ class ProvenanceDeletionMixin:
                     ProvEntity.wasderivedfrom == entity_id
                 ).update({'wasderivedfrom': None}, synchronize_session=False)
 
-            # Clear wasgeneratedby references to activities being deleted
-            for activity_id in activity_ids:
-                ProvEntity.query.filter(
-                    ProvEntity.wasgeneratedby == activity_id
-                ).update({'wasgeneratedby': None}, synchronize_session=False)
-
             # Delete all entities
             for entity in all_entities:
                 db.session.delete(entity)
@@ -349,7 +359,7 @@ class ProvenanceDeletionMixin:
 
             total_entities = len(all_entities)
             total_activities = len(all_activities)
-            db.session.commit()
+            db.session.flush()
 
             logger.info(
                 f"Purged {total_entities} provenance entities, {total_activities} activities, "
@@ -371,7 +381,7 @@ class ProvenanceDeletionMixin:
             # They are only "purged" or left intact
 
             total_entities = len(all_entities)
-            db.session.commit()
+            db.session.flush()
 
             logger.info(f"Invalidated {total_entities} provenance entities for experiment {experiment_id}")
             return {
