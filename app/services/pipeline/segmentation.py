@@ -3,6 +3,7 @@
 from app import db
 from app.models import ExperimentDocument
 from app.models.experiment_processing import ExperimentDocumentProcessing, ProcessingArtifact, DocumentProcessingIndex
+from app.utils.nltk_data import SENTENCE_PACKAGES, require_nltk_data
 
 
 class PipelineSegmentationMixin:
@@ -19,15 +20,10 @@ class PipelineSegmentationMixin:
             index_entry.status = 'completed'
             return
 
-        import nltk
         from nltk.tokenize import sent_tokenize
         import re
 
-        # Ensure NLTK data is available
-        try:
-            nltk.data.find('tokenizers/punkt')
-        except LookupError:
-            nltk.download('punkt_tab', quiet=True)
+        require_nltk_data(SENTENCE_PACKAGES)
 
         content = exp_doc.document.content
         segments = []

@@ -1,5 +1,7 @@
 """Paragraph and sentence segmentation tools."""
 
+from app.utils.nltk_data import SENTENCE_PACKAGES, require_nltk_data
+
 from .context import ProcessorContext
 from .result import ProcessingResult
 
@@ -55,7 +57,7 @@ class SegmentationTools(ProcessorContext):
         """
         Split text into sentences using NLTK sentence tokenizer.
 
-        Requires: nltk, punkt tokenizer
+        Requires: nltk, punkt_tab data package
 
         Args:
             text: The document text to segment
@@ -64,15 +66,9 @@ class SegmentationTools(ProcessorContext):
             ProcessingResult with list of sentences
         """
         try:
-            import nltk
             from nltk.tokenize import sent_tokenize
 
-            # Download punkt if not already available
-            try:
-                nltk.data.find('tokenizers/punkt')
-            except LookupError:
-                nltk.download('punkt', quiet=True)
-
+            require_nltk_data(SENTENCE_PACKAGES)
             sentences = sent_tokenize(text)
 
             metadata = {

@@ -7,12 +7,12 @@ Handles all text segmentation operations (paragraphs, sentences, semantic chunks
 import re
 import logging
 from typing import List, Dict, Any
-import nltk
 import spacy
 
 from app import db
 from app.models.text_segment import TextSegment
 from app.text_utils import clean_jstor_boilerplate
+from app.utils.nltk_data import SENTENCE_PACKAGES, require_nltk_data
 
 logger = logging.getLogger(__name__)
 
@@ -141,24 +141,13 @@ class TextSegmentation:
         """Split text into sentences using NLTK punkt tokenizer"""
         from nltk.tokenize import sent_tokenize
 
-        try:
-            nltk.data.find('tokenizers/punkt')
-        except LookupError:
-            nltk.download('punkt_tab', quiet=True)
-
+        require_nltk_data(SENTENCE_PACKAGES)
         sentences = sent_tokenize(text)
         return [s.strip() for s in sentences if len(s.strip()) > 15]
 
     def split_into_semantic_chunks(self, text: str) -> List[str]:
         """Split text into semantic chunks using spaCy NLP analysis"""
         try:
-            from nltk.tokenize import sent_tokenize
-
-            try:
-                nltk.data.find('tokenizers/punkt')
-            except LookupError:
-                nltk.download('punkt_tab', quiet=True)
-
             # Try spaCy for entity-aware chunking
             if nlp:
                 doc = nlp(text)
@@ -177,6 +166,9 @@ class TextSegmentation:
                 return [c for c in chunks if len(c.strip()) > 20]
             else:
                 # Fallback to sentence-based chunking
+                from nltk.tokenize import sent_tokenize
+
+                require_nltk_data(SENTENCE_PACKAGES)
                 sentences = sent_tokenize(text)
                 chunk_size = max(2, len(sentences) // 10)
                 chunks = []

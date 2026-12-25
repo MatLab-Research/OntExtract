@@ -173,7 +173,7 @@ python -m spacy download en_core_web_sm
 
 **Solution**: Download required NLTK data:
 ```bash
-python -c "import nltk; nltk.download('punkt'); nltk.download('averaged_perceptron_tagger')"
+python -m nltk.downloader punkt_tab averaged_perceptron_tagger_eng maxent_ne_chunker_tab words
 ```
 
 ## Next Steps
